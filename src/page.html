@@ -1,0 +1,11 @@
+<!doctype html>
+<!-- Панель доходов. Сборка встраивает стили, CSV-парсер, расчёты и управление страницей в один файл. -->
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Доходы команды</title><style>/*STYLE*/</style></head>
+<body><header><h1><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#2875ec"/><path d="M9 26v-6m6 6V16m6 10v-7m6 7V12M8 15l7-6 6 4 6-6" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Доходы команды</h1><nav><a href="#details">Начисления</a><a href="#stats">Статистика</a></nav><span id="status" role="status">Загрузка…</span></header>
+<main><aside><h3>Сотрудники</h3><div id="people"></div></aside>
+<section><div id="months" aria-label="Месяц"></div><article><h2 id="title"></h2>
+<div class="cards"><div>Отработано часов<strong id="hours">—</strong><small id="hn"></small></div><div>Итоговый доход<strong id="income">—</strong><small id="mn"></small></div></div>
+<p role="alert" id="error"></p><p id="warning"></p><div id="chart" hidden><div id="ring"></div><div><h3>Доли сотрудников</h3><button id="byM">Доход</button> <button id="byH">Часы</button><p id="note"></p></div></div>
+<div class="scroll" tabindex="0" aria-label="Таблица начислений"><table></table></div><p id="empty">Загрузка данных…</p></article>
+<footer><span id="updated"></span><button id="refresh">↻ Обновить</button></footer></section></main>
+<script>/*CODE*/</script></body></html>

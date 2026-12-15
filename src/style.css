@@ -1,0 +1,289 @@
+/* Сетка панели, прокручиваемая таблица и мобильные фильтры для page.html. */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f4f6fa;
+  color: #192941;
+  font:
+    15px/1.45 system-ui,
+    sans-serif;
+}
+header,
+h1,
+nav,
+footer,
+#months,
+.cards,
+#chart:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header {
+  background: white;
+  border-bottom: 1px solid #e3e8f0;
+  padding: 16px 3vw;
+  gap: 4vw;
+}
+h1,
+h2 {
+  font-size: 21px;
+  letter-spacing: -0.5px;
+  margin: 0;
+}
+h3 {
+  font-size: 14px;
+  color: #66758b;
+  margin: 10px 0 14px;
+}
+#status {
+  margin-left: auto;
+  color: #93601e;
+  font-size: 14px;
+}
+#status.ok {
+  color: #147750;
+}
+#status:before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+main {
+  display: grid;
+  grid-template-columns: 205px minmax(0, 1fr);
+  gap: 24px;
+  padding: 26px 3vw;
+  max-width: 1900px;
+  margin: auto;
+}
+main.stats {
+  display: block;
+}
+a,
+button {
+  display: inline-block;
+  font: inherit;
+  background: white;
+  color: #495c76;
+  border: 0;
+  text-decoration: none;
+  padding: 10px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+a:hover,
+button:hover {
+  background: #edf4ff;
+}
+button:disabled {
+  opacity: 0.55;
+}
+:focus-visible {
+  outline: 2px solid #196be3;
+  outline-offset: -2px;
+}
+.active {
+  color: #185ec9;
+  background: #deebff;
+  font-weight: 600;
+}
+#people button {
+  width: 100%;
+  text-align: left;
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+#months {
+  gap: 6px;
+  overflow: auto;
+  white-space: nowrap;
+  padding-bottom: 14px;
+}
+#months button:first-letter {
+  text-transform: uppercase;
+}
+#months .year {
+  flex: none;
+  width: 1px;
+  height: 28px;
+  background: #aab8ca;
+  margin: 0 6px;
+}
+article {
+  background: white;
+  padding: 22px;
+  border-radius: 13px;
+  border: 1px solid #e9edf4;
+  box-shadow: 0 5px 20px #23375506;
+}
+.cards {
+  align-items: stretch;
+  margin: 18px 0;
+}
+.cards div {
+  flex: 1;
+  background: #f4f7fb;
+  padding: 16px 20px;
+  border-radius: 10px;
+  color: #536680;
+}
+.cards div + div {
+  background: #edf5ff;
+}
+.cards strong {
+  display: block;
+  color: #273d5b;
+  font-size: clamp(20px, 2vw, 29px);
+  margin-top: 5px;
+}
+.cards div + div strong {
+  color: #1867d9;
+}
+small,
+#error,
+#warning {
+  color: #99590a;
+}
+p:empty {
+  display: none;
+}
+.scroll {
+  overflow: auto;
+  max-height: 58vh;
+}
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  text-align: left;
+  padding: 11px 9px;
+  border-bottom: 1px solid #e8edf4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 85px;
+  max-width: 270px;
+}
+th {
+  position: sticky;
+  top: 0;
+  background: #fff;
+  color: #65748b;
+  font-weight: 500;
+  vertical-align: bottom;
+}
+td:nth-child(3),
+td:nth-child(12) {
+  min-width: 160px;
+}
+tr > *:nth-child(n + 6):nth-child(-n + 11),
+.stats tr > *:nth-child(n + 2) {
+  text-align: right;
+  white-space: normal;
+}
+td:nth-child(11),
+td:nth-child(8) {
+  font-weight: 600;
+  color: #1a60bb;
+  min-width: 94px;
+}
+.group,
+.sum {
+  background: #f5f8fc;
+  font-weight: 600;
+}
+.sum {
+  background: #f0f6ff;
+}
+footer {
+  justify-content: center;
+  color: #65748b;
+  margin-top: 12px;
+  font-size: 14px;
+}
+footer button {
+  color: #1762ca;
+  background: transparent;
+}
+#chart {
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 16px;
+}
+#ring {
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  mask: radial-gradient(circle, transparent 45%, black 46%);
+}
+i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+@media (max-width: 850px) {
+  main {
+    display: block;
+    padding: 14px;
+  }
+  header {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+  }
+  #people {
+    display: flex;
+    overflow: auto;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  #people button {
+    width: auto;
+    white-space: nowrap;
+  }
+  article {
+    padding: 12px;
+  }
+  h1,
+  h2 {
+    font-size: 18px;
+  }
+  .cards div {
+    padding: 12px;
+  }
+  footer {
+    flex-wrap: wrap;
+  }
+  #status {
+    font-size: 12px;
+  }
+}
+@media (max-width: 520px) {
+  .cards {
+    display: grid;
+  }
+  #status {
+    margin-left: 0;
+  }
+}
+.sum td:nth-child(2),
+.sum td:nth-child(5) {
+  text-align: right;
+}

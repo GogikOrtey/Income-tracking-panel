@@ -1,0 +1,9 @@
+# Запускает синхронизацию Google Таблицы каждую минуту, включая запуск после перезагрузки.
+[Unit]
+Description=Income panel minute refresh
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+Persistent=true
+[Install]
+WantedBy=timers.target

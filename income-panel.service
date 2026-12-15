@@ -1,0 +1,9 @@
+# Обновляет снимок панели одним вызовом Node.js по таймеру пользователя.
+[Unit]
+Description=Income panel Google Sheets sync
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Add projects/Income tracking panel
+ExecStart=/usr/bin/node sync.cjs
+TimeoutStartSec=35

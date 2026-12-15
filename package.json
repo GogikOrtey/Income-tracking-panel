@@ -1,0 +1,11 @@
+{
+  "devDependencies": {
+    "papaparse": "^5.7.2",
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.3"
+  },
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node test.cjs"
+  }
+}
