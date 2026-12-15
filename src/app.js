@@ -82,10 +82,18 @@ function period(v, long = false) {
 function monthPreview(rows) {
   const preview = element("span", "", "month-preview");
   const income = rows.length ? total(rows, "m").value : 0;
-  preview.append(
-    element("span", "Задач: " + formatNumber(rows.length, 0)),
-    element("span", "Доход: " + format(income, "m")),
-  );
+  for (const [label, value, isZero] of [
+    ["Задач:", formatNumber(rows.length, 0), rows.length === 0],
+    ["Доход:", format(income, "m"), income === 0],
+  ]) {
+    const entry = element("span");
+    entry.append(
+      element("span", label, "month-label"),
+      " ",
+      element("span", value, isZero ? "month-zero" : ""),
+    );
+    preview.append(entry);
+  }
   return preview;
 }
 // Обновляет фильтры, добавляет сводки или группировку месяцев и возвращает фокус активной кнопке.
@@ -410,9 +418,17 @@ function render() {
   const groups = people
     .map((p) => list.filter((r) => r.person === p))
     .filter((g) => g.length);
-  get("title").textContent = stats
-    ? "Общая статистика за " + period(selected.month, true)
-    : (name || "Все сотрудники") + " — " + period(selected.month, true);
+  const title = get("title"),
+    monthTitle = period(selected.month, true);
+  if (name) {
+    const person = element("span", name, "title-person");
+    const color = personColors.get(name.toLowerCase());
+    if (color) person.style.setProperty("--person-color", color);
+    title.replaceChildren(person, " — " + monthTitle);
+  } else {
+    title.textContent =
+      (stats ? "Общая статистика за " : "Все сотрудники — ") + monthTitle;
+  }
   get("staff-count").textContent = formatNumber(groups.length, 0);
   for (const key of ["h", "m"]) {
     const { value, miss } = total(list, key);

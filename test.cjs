@@ -184,14 +184,21 @@ async function checkDetails(p) {
 assert.equal(numeric("12,345", true), 1234500);
 assert.equal(total(decode(csv).rows, "h").miss, 1);
 assert.throws(() => decode("<html>"));
-// Проверяет сводки всех месяцев при наведении и отсутствие сдвига основной панели.
+// Проверяет раскрытие сводок, цвет нулей и подложку имени без сдвига панели.
 async function checkMonthPreviews(p) {
   const december = p.locator("#months button").filter({ hasText: /дек.*2026/i });
   const january = p.locator("#months button").filter({ hasText: /янв.*2027/i });
   const preview = december.locator(".month-preview");
   const article = p.locator("article");
+  const person = p.locator("#title .title-person");
   await preview.waitFor({ state: "hidden" });
   const before = await article.boundingBox();
+  const personBefore = await person.boundingBox();
+  await person.hover();
+  await p.waitForFunction(
+    () => getComputedStyle(document.querySelector(".title-person"), "::before").opacity === "1",
+  );
+  assert.deepEqual(await person.boundingBox(), personBefore);
   await december.hover();
   await p.waitForFunction(() =>
     [...document.querySelectorAll(".month-preview")].every(
@@ -200,16 +207,26 @@ async function checkMonthPreviews(p) {
   );
   assert.deepEqual(await article.boundingBox(), before);
   assert.deepEqual(
-    (await preview.locator("span").allTextContents()).map((value) =>
+    (await preview.locator(":scope > span").allTextContents()).map((value) =>
       value.replace(/\s/g, " "),
     ),
     ["Задач: 2", "Доход: 2 000,5 ₽"],
   );
   await january.locator(".month-preview").hover();
-  assert.deepEqual(await january.locator(".month-preview span").allTextContents(), [
+  assert.deepEqual(await january.locator(".month-preview > span").allTextContents(), [
     "Задач: 0",
     "Доход: 0 ₽",
   ]);
+  for (const [month, zero] of [[december, false], [january, true]]) {
+    assert.ok(
+      await month.locator(".month-preview > span").evaluateAll((entries, zero) =>
+        entries.every(({ firstElementChild, lastElementChild }) =>
+          (getComputedStyle(firstElementChild).color ===
+            getComputedStyle(lastElementChild).color) === zero,
+        ), zero,
+      ),
+    );
+  }
   assert.equal(await preview.isVisible(), true);
   await p.locator("h1").hover();
   await preview.waitFor({ state: "hidden" });

@@ -188,6 +188,26 @@ button:disabled {
   border-radius: calc((1lh + 4px) / 2 - 4px);
   background: color-mix(in srgb, var(--person-color) 20%, white);
 }
+.title-person {
+  --person-color: #68778c;
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.title-person::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 1px -5px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--person-color) 30%, white);
+  opacity: 0;
+  transform: scale(0.94);
+  transition: opacity 180ms ease, transform 180ms ease;
+  pointer-events: none;
+}
 #months {
   gap: 6px;
   overflow: auto;
@@ -222,6 +242,10 @@ button:disabled {
   --preview-visibility: visible;
 }
 @media (hover: hover) {
+  .title-person:hover::before {
+    opacity: 1;
+    transform: scale(1);
+  }
   #months:has(.month-preview):hover {
     --preview-height: 42px;
     --preview-visibility: visible;
@@ -237,13 +261,19 @@ button:disabled {
   line-height: 18px;
   transition: height var(--preview-duration), visibility var(--preview-duration);
 }
-.month-preview span {
+.month-preview > span {
   display: block;
 }
-.month-preview span:first-child {
+.month-preview > span:first-child {
   padding-top: 6px;
 }
+.month-preview :is(.month-label, .month-zero) {
+  color: #5b6675;
+}
 @media (prefers-reduced-motion: reduce) {
+  .title-person::before {
+    transition: none;
+  }
   #months:has(.month-preview) {
     --preview-duration: 0ms;
   }
@@ -1249,10 +1279,18 @@ function period(v, long = false) {
 function monthPreview(rows) {
   const preview = element("span", "", "month-preview");
   const income = rows.length ? total(rows, "m").value : 0;
-  preview.append(
-    element("span", "Задач: " + formatNumber(rows.length, 0)),
-    element("span", "Доход: " + format(income, "m")),
-  );
+  for (const [label, value, isZero] of [
+    ["Задач:", formatNumber(rows.length, 0), rows.length === 0],
+    ["Доход:", format(income, "m"), income === 0],
+  ]) {
+    const entry = element("span");
+    entry.append(
+      element("span", label, "month-label"),
+      " ",
+      element("span", value, isZero ? "month-zero" : ""),
+    );
+    preview.append(entry);
+  }
   return preview;
 }
 // Обновляет фильтры, добавляет сводки или группировку месяцев и возвращает фокус активной кнопке.
@@ -1577,9 +1615,17 @@ function render() {
   const groups = people
     .map((p) => list.filter((r) => r.person === p))
     .filter((g) => g.length);
-  get("title").textContent = stats
-    ? "Общая статистика за " + period(selected.month, true)
-    : (name || "Все сотрудники") + " — " + period(selected.month, true);
+  const title = get("title"),
+    monthTitle = period(selected.month, true);
+  if (name) {
+    const person = element("span", name, "title-person");
+    const color = personColors.get(name.toLowerCase());
+    if (color) person.style.setProperty("--person-color", color);
+    title.replaceChildren(person, " — " + monthTitle);
+  } else {
+    title.textContent =
+      (stats ? "Общая статистика за " : "Все сотрудники — ") + monthTitle;
+  }
   get("staff-count").textContent = formatNumber(groups.length, 0);
   for (const key of ["h", "m"]) {
     const { value, miss } = total(list, key);
