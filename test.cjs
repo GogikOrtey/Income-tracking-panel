@@ -1,4 +1,4 @@
-// Проверяет начисления, интерактивную статистику, загрузку и прокрутку в Chromium и Firefox.
+// Проверяет начисления, сводки месяцев, интерактивную статистику, загрузку и прокрутку в Chromium и Firefox.
 global.Papa = require("papaparse");
 const assert = require("node:assert/strict"),
   pw = require("playwright"),
@@ -184,8 +184,40 @@ async function checkDetails(p) {
 assert.equal(numeric("12,345", true), 1234500);
 assert.equal(total(decode(csv).rows, "h").miss, 1);
 assert.throws(() => decode("<html>"));
+// Проверяет сводки всех месяцев при наведении и отсутствие сдвига основной панели.
+async function checkMonthPreviews(p) {
+  const december = p.locator("#months button").filter({ hasText: /дек.*2026/i });
+  const january = p.locator("#months button").filter({ hasText: /янв.*2027/i });
+  const preview = december.locator(".month-preview");
+  const article = p.locator("article");
+  await preview.waitFor({ state: "hidden" });
+  const before = await article.boundingBox();
+  await december.hover();
+  await p.waitForFunction(() =>
+    [...document.querySelectorAll(".month-preview")].every(
+      (preview) => preview.offsetHeight === 42,
+    ),
+  );
+  assert.deepEqual(await article.boundingBox(), before);
+  assert.deepEqual(
+    (await preview.locator("span").allTextContents()).map((value) =>
+      value.replace(/\s/g, " "),
+    ),
+    ["Задач: 2", "Доход: 2 000,5 ₽"],
+  );
+  await january.locator(".month-preview").hover();
+  assert.deepEqual(await january.locator(".month-preview span").allTextContents(), [
+    "Задач: 0",
+    "Доход: 0 ₽",
+  ]);
+  assert.equal(await preview.isVisible(), true);
+  await p.locator("h1").hover();
+  await preview.waitFor({ state: "hidden" });
+  assert.deepEqual(await article.boundingBox(), before);
+}
 // Проверяет карточки, диаграмму, навигацию по месяцам и связь легенды со сводной таблицей.
 async function checkStatistics(p) {
+  assert.equal(await p.locator(".month-preview").count(), 0);
   assert.equal(await p.innerText("#income-label"), "Общий доход");
   assert.equal(await p.innerText("#staff-count"), "2");
   assert.match(
@@ -379,10 +411,12 @@ async function check(engine, live) {
           250050,
         );
         await checkDetails(p);
+        assert.equal(await p.locator(".month-preview").count(), 0);
         await p.getByRole("button", { name: "Алексей", exact: true }).click();
         assert.equal(await p.innerText("#income-label"), "Итоговый доход");
         assert.match(await p.innerText("#hours"), /3,5/);
         assert.match(await p.innerText("#income"), /2.000,5/);
+        await checkMonthPreviews(p);
         await p.reload();
         await p.waitForSelector("#status.ok");
         assert.match(await p.innerText("#title"), /^Алексей — декабрь 2026/);

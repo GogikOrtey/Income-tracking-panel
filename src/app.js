@@ -1,4 +1,4 @@
-// Управляет фильтрами, итогами начислений, диаграммой, прокруткой и статусом снимка. Для file:// получает данные через страницу сервиса на HTTPS.
+// Управляет фильтрами, сводками по месяцам, итогами начислений, диаграммой, прокруткой и статусом снимка. Для file:// получает данные через страницу сервиса на HTTPS.
 const site = "https://truebot.pro/workspace/income/";
 const storageKey = "income-filters";
 const personColors = new Map([
@@ -78,8 +78,18 @@ function period(v, long = false) {
     })
     .replace(" г.", "");
 }
-// Обновляет фильтры, группирует месяцы статистики по годам и возвращает фокус активной кнопке.
-function choices(id, values, key, grouped = false) {
+// Добавляет к вкладке месяца число задач и фактический доход выбранного сотрудника.
+function monthPreview(rows) {
+  const preview = element("span", "", "month-preview");
+  const income = rows.length ? total(rows, "m").value : 0;
+  preview.append(
+    element("span", "Задач: " + formatNumber(rows.length, 0)),
+    element("span", "Доход: " + format(income, "m")),
+  );
+  return preview;
+}
+// Обновляет фильтры, добавляет сводки или группировку месяцев и возвращает фокус активной кнопке.
+function choices(id, values, key, grouped = false, monthRows) {
   const box = get(id),
     focus = box.contains(document.activeElement);
   box.replaceChildren();
@@ -105,6 +115,7 @@ function choices(id, values, key, grouped = false) {
       dot.style.setProperty("--person-color", color);
       b.prepend(dot);
     }
+    if (monthRows) b.append(monthPreview(monthRows.get(value) ?? []));
     b.setAttribute("aria-pressed", active);
     b.onclick = () => {
       selected[key] = value;
@@ -230,9 +241,18 @@ function statistics(groups, list) {
   get("byM").setAttribute("aria-pressed", metric === "m");
   get("byH").setAttribute("aria-pressed", metric === "h");
 }
-// Показывает кнопки доступных месяцев и связывает стрелки с ближайшими периодами.
-function renderMonths(months, stats) {
-  choices("months", months, "month", stats);
+// Показывает доступные месяцы со сводками сотрудника и связывает стрелки с ближайшими периодами.
+function renderMonths(months, stats, rows, person) {
+  let monthRows;
+  if (person) {
+    monthRows = new Map();
+    for (const row of rows) {
+      if (row.person !== person) continue;
+      if (!monthRows.has(row.month)) monthRows.set(row.month, []);
+      monthRows.get(row.month).push(row);
+    }
+  }
+  choices("months", months, "month", stats, monthRows);
   const index = months.indexOf(selected.month);
   for (const [id, delta] of [
     ["previous-month", -1],
@@ -377,8 +397,8 @@ function render() {
     );
   } catch {}
   choices("people", ["", ...people], "person");
-  renderMonths(months, stats);
   const name = stats ? "" : selected.person;
+  renderMonths(months, stats, rows, name);
   get("income-label").textContent = stats
     ? "Общий доход"
     : name
