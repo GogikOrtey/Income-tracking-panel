@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Шаблон начислений и статистики команды с общей шапкой, фильтром месяца и таблицей. Сборка встраивает стили, иконку и код в HTML. -->
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Доходы команды</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3C!--%20%D0%98%D0%BA%D0%BE%D0%BD%D0%BA%D0%B0%20%D0%BF%D0%B0%D0%BD%D0%B5%D0%BB%D0%B8%20%D0%B4%D0%BE%D1%85%D0%BE%D0%B4%D0%BE%D0%B2.%20%D0%A1%D0%B1%D0%BE%D1%80%D0%BA%D0%B0%20%D0%B2%D1%81%D1%82%D0%B0%D0%B2%D0%BB%D1%8F%D0%B5%D1%82%20%D0%B5%D1%91%20%D0%B2%20%D1%88%D0%B0%D0%BF%D0%BA%D1%83%20%D0%B8%20%D1%84%D0%B0%D0%B2%D0%B8%D0%BA%D0%BE%D0%BD%D0%BA%D1%83.%20--%3E%0A%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20class%3D%22brand%22%20width%3D%2235%22%20height%3D%2235%22%20viewBox%3D%220%200%2040%2040%22%20aria-hidden%3D%22true%22%3E%0A%20%20%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2210%22%20fill%3D%22%23e1edfc%22%2F%3E%0A%20%20%3Cg%20fill%3D%22%232784ef%22%3E%0A%20%20%20%20%3Crect%20x%3D%229%22%20y%3D%2215%22%20width%3D%226%22%20height%3D%2217%22%20rx%3D%221.5%22%2F%3E%0A%20%20%20%20%3Crect%20x%3D%2217%22%20y%3D%2220%22%20width%3D%226%22%20height%3D%2212%22%20rx%3D%221.5%22%2F%3E%0A%20%20%20%20%3Crect%20x%3D%2225%22%20y%3D%2210%22%20width%3D%226%22%20height%3D%2222%22%20rx%3D%221.5%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E%0A"><style>/* Компоновка начислений и статистики, раскрытие сводок по месяцам, подсказка статуса, диаграмма и таблицы. app.js включает размытие краёв таблицы. */
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Доходы команды</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3C!--%20%D0%98%D0%BA%D0%BE%D0%BD%D0%BA%D0%B0%20%D0%BF%D0%B0%D0%BD%D0%B5%D0%BB%D0%B8%20%D0%B4%D0%BE%D1%85%D0%BE%D0%B4%D0%BE%D0%B2.%20%D0%A1%D0%B1%D0%BE%D1%80%D0%BA%D0%B0%20%D0%B2%D1%81%D1%82%D0%B0%D0%B2%D0%BB%D1%8F%D0%B5%D1%82%20%D0%B5%D1%91%20%D0%B2%20%D1%88%D0%B0%D0%BF%D0%BA%D1%83%20%D0%B8%20%D1%84%D0%B0%D0%B2%D0%B8%D0%BA%D0%BE%D0%BD%D0%BA%D1%83.%20--%3E%0A%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20class%3D%22brand%22%20width%3D%2235%22%20height%3D%2235%22%20viewBox%3D%220%200%2040%2040%22%20aria-hidden%3D%22true%22%3E%0A%20%20%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2210%22%20fill%3D%22%23e1edfc%22%2F%3E%0A%20%20%3Cg%20fill%3D%22%232784ef%22%3E%0A%20%20%20%20%3Crect%20x%3D%229%22%20y%3D%2215%22%20width%3D%226%22%20height%3D%2217%22%20rx%3D%221.5%22%2F%3E%0A%20%20%20%20%3Crect%20x%3D%2217%22%20y%3D%2220%22%20width%3D%226%22%20height%3D%2212%22%20rx%3D%221.5%22%2F%3E%0A%20%20%20%20%3Crect%20x%3D%2225%22%20y%3D%2210%22%20width%3D%226%22%20height%3D%2222%22%20rx%3D%221.5%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E%0A"><style>/* Компоновка начислений и статистики, подсветка имени в заголовке, раскрытие сводок по месяцам, подсказка статуса, диаграмма и таблицы. app.js включает размытие краёв таблицы. */
 * {
   box-sizing: border-box;
 }
@@ -188,6 +188,10 @@ button:disabled {
   border-radius: calc((1lh + 4px) / 2 - 4px);
   background: color-mix(in srgb, var(--person-color) 20%, white);
 }
+#title:has(.title-person) {
+  width: fit-content;
+  max-width: 100%;
+}
 .title-person {
   --person-color: #68778c;
   position: relative;
@@ -202,11 +206,15 @@ button:disabled {
   z-index: -1;
   inset: 1px -5px;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--person-color) 30%, white);
+  background: color-mix(in srgb, var(--person-color) 40%, white);
   opacity: 0;
   transform: scale(0.94);
   transition: opacity 180ms ease, transform 180ms ease;
   pointer-events: none;
+}
+#title:hover .title-person::before {
+  opacity: 1;
+  transform: scale(1);
 }
 #months {
   gap: 6px;
@@ -242,10 +250,6 @@ button:disabled {
   --preview-visibility: visible;
 }
 @media (hover: hover) {
-  .title-person:hover::before {
-    opacity: 1;
-    transform: scale(1);
-  }
   #months:has(.month-preview):hover {
     --preview-height: 42px;
     --preview-visibility: visible;

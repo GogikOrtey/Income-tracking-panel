@@ -190,13 +190,19 @@ async function checkMonthPreviews(p) {
   const january = p.locator("#months button").filter({ hasText: /янв.*2027/i });
   const preview = december.locator(".month-preview");
   const article = p.locator("article");
-  const person = p.locator("#title .title-person");
+  const heading = p.locator("#title");
+  const person = heading.locator(".title-person");
   await preview.waitFor({ state: "hidden" });
   const before = await article.boundingBox();
   const personBefore = await person.boundingBox();
-  await person.hover();
+  const headingBounds = await heading.boundingBox();
+  await heading.hover({
+    position: { x: headingBounds.width - 4, y: headingBounds.height / 2 },
+  });
   await p.waitForFunction(
-    () => getComputedStyle(document.querySelector(".title-person"), "::before").opacity === "1",
+    () =>
+      getComputedStyle(document.querySelector(".title-person"), "::before")
+        .opacity === "1",
   );
   assert.deepEqual(await person.boundingBox(), personBefore);
   await december.hover();
