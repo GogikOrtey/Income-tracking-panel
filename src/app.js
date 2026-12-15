@@ -47,12 +47,16 @@ function format(value, key) {
     (key === "m" ? " ₽" : " ч")
   );
 }
-// Добавляет отметку о пропусках к итогам фактических часов и дохода.
-function summary(list, key) {
-  const { value, miss } = total(list, key);
-  return (
-    format(value, key) + (miss ? " · пропусков " + formatNumber(miss, 0) : "")
-  );
+// Поясняет счётчик пропусков в карточках и итогах для конкретной колонки.
+function missingExplanation(key) {
+  const field = key === "h" ? "Факт" : "Итого факт, руб";
+  return "Число строк, где «" + field + "» не заполнено или не распознано как число. Ноль считается заполненным значением.";
+}
+// Создаёт подпись с подсказкой для недостающих значений в таблице.
+function missingNote(key, miss, cls, prefix = "пропусков ") {
+  const note = element("span", prefix + formatNumber(miss, 0), cls);
+  note.title = missingExplanation(key);
+  return note;
 }
 // Оформляет имя сотрудника в таблице округлой меткой с цветом меню или диаграммы.
 function markPerson(cell, name, color = personColors.get(name.toLowerCase())) {
@@ -168,9 +172,7 @@ function statisticsLine(name, rows, percent, footer = false) {
     const { value, miss } = total(rows, key);
     cell.textContent = format(value, key);
     if (miss)
-      cell.append(
-        element("small", "пропусков " + formatNumber(miss, 0), "stat-missing"),
-      );
+      cell.append(missingNote(key, miss, "stat-missing"));
   }
   return row;
 }
@@ -277,19 +279,22 @@ function renderMonths(months, stats, rows, person) {
 }
 // Выводит суммы по колонкам и среднюю ставку по заполненным строкам.
 function detailTotals(list, part, team = false) {
+  const actual = total(list, "m");
   const amounts = amountFields.map(([key, kind]) => {
-    if (key === "m") return summary(list, key);
+    if (key === "m") return format(actual.value, kind);
     const { value, miss } = total(list, key);
     if (key === "rate")
       return format(value === null ? null : value / (list.length - miss), kind);
     return key === "h" && value === null ? "" : format(value, kind);
   });
   const label = team ? "Итого общий" : "Итого";
-  line(
+  const row = line(
     [label, "", "", "", "", ...amounts, ""],
     team ? "sum team-total" : "sum",
     part,
   );
+  if (actual.miss)
+    row.cells[10].append(missingNote("m", actual.miss, "", " · пропусков "));
 }
 // Выводит начисления и промежуточные итоги сотрудников, затем закрепляет общий итог выборки.
 function details(groups, list) {
@@ -309,7 +314,16 @@ function details(groups, list) {
           values[5 + i] =
             kind === "m" ? format(value, kind) : formatNumber(value, 20);
       }
-      markPerson(line(values).cells[3], row.person);
+      const { cells } = line(values);
+      markPerson(cells[3], row.person);
+      const contract = values[4];
+      if (contract === "0" || contract === "1") {
+        const mark = element("span", "", "contract-mark");
+        mark.setAttribute("role", "img");
+        mark.setAttribute("aria-label", contract === "1" ? "Договор отмечен" : "Договор не отмечен");
+        if (contract === "1") mark.classList.add("checked");
+        cells[4].replaceChildren(mark);
+      }
     }
     if (groups.length > 1) detailTotals(group);
   }
@@ -408,7 +422,7 @@ function render() {
   const name = stats ? "" : selected.person;
   renderMonths(months, stats, rows, name);
   get("income-label").textContent = stats
-    ? "Общий доход"
+    ? "Общий доход сотрудников команды"
     : name
       ? "Итоговый доход"
       : "Итоговый доход всей команды";
@@ -436,9 +450,12 @@ function render() {
       value === null && key === "h" && list.length
         ? "Часы не заполнены"
         : format(value, key);
-    get(key + "n").textContent = miss
+    const note = get(key + "n");
+    note.textContent = miss
       ? (stats ? "Пропусков " : "Пропущено значений — ") + formatNumber(miss, 0)
       : "";
+    if (miss) note.title = missingExplanation(key);
+    else note.removeAttribute("title");
   }
   get("warning").textContent =
     (excluded.length

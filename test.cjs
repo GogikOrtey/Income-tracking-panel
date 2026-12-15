@@ -21,13 +21,13 @@ const header = [
   "Комментарий",
 ];
 // Создаёт начисление с планом, ставкой и многострочным комментарием.
-function row(person, h, m, month = "2026-12", rate = "1,200") {
+function row(person, h, m, month = "2026-12", rate = "1,200", contract = "") {
   return [
     month,
     "",
     "",
     person,
-    "",
+    contract,
     "2,5",
     "3",
     h,
@@ -39,10 +39,10 @@ function row(person, h, m, month = "2026-12", rate = "1,200") {
 }
 const csv = Papa.unparse([
   header,
-  row("Алексей", "1,5", "1 200,50"),
-  row("Алексей", "2", "800", "2026-12", "1,201"),
-  row("Георгий", "1", "500", "2026-12", ""),
-  row("Иван", "", "0", "2027-01", ""),
+  row("Алексей", "1,5", "1 200,50", "2026-12", "1,200", "1"),
+  row("Алексей", "2", "800", "2026-12", "1,201", "0"),
+  row("Георгий", "1", "500", "2026-12", "", "20"),
+  row("Иван", "", "", "2027-01", ""),
   row("Георгий", "10", "0", "2027-01", "0"),
 ]);
 // Проверяет итоги, цветовые метки, размеры таблицы, общий заголовок и подсказку статуса.
@@ -75,7 +75,7 @@ async function checkDetails(p) {
       Math.abs(
         span.getBoundingClientRect().height / 2 -
           parseFloat(getComputedStyle(span).borderTopLeftRadius) -
-          4,
+          3,
       ) < 1,
     ),
   );
@@ -96,21 +96,30 @@ async function checkDetails(p) {
   const layout = await p.locator(".scroll").evaluate((scroller) => {
     const table = scroller.querySelector("table");
     const heading = table.tHead.rows[0].cells;
+    scroller.scrollTop = scroller.scrollHeight;
     return {
-      columns: [1, 2, 4].map((i) => heading[i].getBoundingClientRect().width),
+      columns: [1, 2, 4, 5, 6, 7, 8, 9].map((i) => heading[i].getBoundingClientRect().width),
       rightSpace:
         scroller.clientWidth - Math.round(table.getBoundingClientRect().width),
       blur: getComputedStyle(table.tFoot).backdropFilter,
       background: getComputedStyle(table.tFoot.rows[0].cells[0])
         .backgroundColor,
+      subtotalGap: Math.round(
+        table.tFoot.getBoundingClientRect().top -
+          table.tBodies[0].lastElementChild.getBoundingClientRect().bottom,
+      ),
     };
   });
   assert.deepEqual(layout, {
-    columns: [125, 115, 75],
+    columns: [125, 115, 75, 66, 56, 66, 78, 78],
     rightSpace: 15,
     blur: "blur(2px)",
     background: "rgba(177, 231, 194, 0.4)",
+    subtotalGap: 6,
   });
+  assert.equal(await p.getByRole("img", { name: "Договор отмечен", exact: true }).count(), 1);
+  assert.equal(await p.getByRole("img", { name: "Договор не отмечен", exact: true }).count(), 1);
+  assert.equal(await p.locator("tbody tr:not(.group, .sum) td:nth-child(5)").last().innerText(), "20");
   assert.equal(await p.locator("tfoot td").first().innerText(), "Итого общий");
   assert.equal(await p.locator("tbody .sum td").first().innerText(), "Итого");
   assert.equal(
@@ -173,6 +182,9 @@ async function checkDetails(p) {
   assert.equal(await p.locator("tfoot td:nth-child(8)").innerText(), "10 ч");
   assert.equal(await p.locator("tfoot td:nth-child(9)").innerText(), "0 ₽");
   await p.getByRole("button", { name: "Иван", exact: true }).click();
+  assert.match(await p.locator("#hn").getAttribute("title"), /«Факт»/);
+  assert.match(await p.locator("#mn").getAttribute("title"), /«Итого факт, руб»/);
+  assert.match(await p.locator("tfoot td:nth-child(11) span").getAttribute("title"), /«Итого факт, руб»/);
   assert.equal(await p.locator("tfoot td:nth-child(8)").innerText(), "");
   assert.equal(await p.locator("tfoot td:nth-child(9)").innerText(), "—");
   await p.getByRole("button", { name: "Все сотрудники", exact: true }).click();
@@ -190,8 +202,7 @@ async function checkMonthPreviews(p) {
   const january = p.locator("#months button").filter({ hasText: /янв.*2027/i });
   const preview = december.locator(".month-preview");
   const article = p.locator("article");
-  const heading = p.locator("#title");
-  const person = heading.locator(".title-person");
+  const person = p.locator("#title .title-person");
   // Дожидается окончания анимации подложки при перемещении курсора.
   const personOpacity = (opacity) =>
     p.waitForFunction(
@@ -202,20 +213,12 @@ async function checkMonthPreviews(p) {
     );
   await preview.waitFor({ state: "hidden" });
   const before = await article.boundingBox();
-  const personBefore = await person.boundingBox();
-  const headingBounds = await heading.boundingBox();
-  await heading.hover({
-    position: { x: headingBounds.width - 4, y: headingBounds.height / 2 },
-  });
-  await personOpacity("1");
-  assert.deepEqual(await person.boundingBox(), personBefore);
-  await p.locator("h1").hover();
-  await personOpacity("0");
   await december.hover();
   await personOpacity("1");
   await p.waitForFunction(() =>
     [...document.querySelectorAll(".month-preview")].every(
-      (preview) => preview.offsetHeight === 42,
+      (preview) => preview.offsetHeight === 42 &&
+        getComputedStyle(preview.closest("button")).paddingBottom === "7px",
     ),
   );
   assert.deepEqual(await article.boundingBox(), before);
@@ -245,12 +248,15 @@ async function checkMonthPreviews(p) {
   await p.locator("h1").hover();
   await preview.waitFor({ state: "hidden" });
   await personOpacity("0");
+  await person.hover();
+  assert.equal(await person.evaluate((node) => getComputedStyle(node, "::before").opacity), "0");
   assert.deepEqual(await article.boundingBox(), before);
 }
 // Проверяет карточки, диаграмму, навигацию по месяцам и связь легенды со сводной таблицей.
 async function checkStatistics(p) {
   assert.equal(await p.locator(".month-preview").count(), 0);
-  assert.equal(await p.innerText("#income-label"), "Общий доход");
+  assert.equal(await p.innerText("#income-label"), "Общий доход сотрудников команды");
+  assert.equal(await p.locator(".cards .stats-only > span").innerText(), "Сотрудников за месяц");
   assert.equal(await p.innerText("#staff-count"), "2");
   assert.match(
     await p.innerText("#title"),
@@ -289,6 +295,8 @@ async function checkStatistics(p) {
   assert.equal(await p.locator("#donut").isVisible(), true);
   assert.equal(await p.locator("#ring-labels span").count(), 0);
   assert.equal(await p.innerText("#ring-total"), "0 ₽");
+  assert.match(await p.locator("tfoot td:nth-child(2) .stat-missing").getAttribute("title"), /«Факт»/);
+  assert.match(await p.locator("tfoot td:nth-child(3) .stat-missing").getAttribute("title"), /«Итого факт, руб»/);
   assert.match(await p.innerText("#note"), /Доли недоступны/);
   assert.equal(await p.locator("#next-month").isDisabled(), true);
   await p.click("#previous-month");
