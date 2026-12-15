@@ -103,6 +103,9 @@ h3 {
 [aria-describedby^="missing-"] {
   cursor: help;
 }
+main:not(.stats) .cards [aria-describedby^="missing-"] {
+  cursor: default;
+}
 .data-status:hover #updated,
 .data-status:focus-within #updated {
   visibility: visible;
@@ -271,11 +274,11 @@ main:not(.stats) #months button {
   margin-top: 5px;
 }
 #months:has(.month-preview):has(button:focus-visible) {
-  --preview-height: 42px;
+  --preview-height: 37px;
 }
 @media (hover: hover) {
   #months:has(.month-preview):hover {
-    --preview-height: 42px;
+    --preview-height: 37px;
   }
 }
 .month-preview {
@@ -290,7 +293,7 @@ main:not(.stats) #months button {
   display: block;
 }
 .month-preview > span:first-child {
-  padding-top: 6px;
+  padding-top: 1px;
 }
 .month-preview .month-label {
   color: #485464;
@@ -477,7 +480,10 @@ main:not(.stats) th:nth-child(11) {
 main:not(.stats) th:nth-child(5) {
   width: 75px;
 }
-main:not(.stats) th:is(:nth-child(6), :nth-child(8)) {
+main:not(.stats) th:nth-child(6) {
+  width: 71px;
+}
+main:not(.stats) th:nth-child(8) {
   width: 66px;
 }
 main:not(.stats) th:nth-child(7) {
@@ -494,8 +500,20 @@ main:not(.stats) th:is(:nth-child(9), :nth-child(10)) {
   vertical-align: middle;
 }
 .contract-mark:not(.checked) {
-  border: 1px solid #aab8ca;
-  border-radius: 3px;
+  color: #78869a;
+}
+.contract-mark:not(.checked)::before,
+.contract-mark:not(.checked)::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 11px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.contract-mark:not(.checked)::after {
+  transform: rotate(-45deg);
 }
 .contract-mark.checked {
   color: #1867d9;
@@ -540,6 +558,12 @@ tfoot td {
 }
 tfoot .team-total td {
   background: rgb(177 231 194 / 40%);
+}
+tfoot .team-total td:first-child {
+  border-radius: 6px 0 0 6px;
+}
+tfoot .team-total td:last-child {
+  border-radius: 0 6px 6px 0;
 }
 main:not(.stats) tfoot td:first-child {
   position: sticky;

@@ -104,6 +104,9 @@ async function checkDetails(p) {
       blur: getComputedStyle(table.tFoot).backdropFilter,
       background: getComputedStyle(table.tFoot.rows[0].cells[0])
         .backgroundColor,
+      corners: [0, -1].map((index) =>
+        getComputedStyle([...table.tFoot.rows[0].cells].at(index)).borderRadius,
+      ),
       subtotalGap: Math.round(
         table.tFoot.getBoundingClientRect().top -
           table.tBodies[0].lastElementChild.getBoundingClientRect().bottom,
@@ -111,16 +114,22 @@ async function checkDetails(p) {
     };
   });
   assert.deepEqual(layout, {
-    columns: [125, 115, 75, 66, 56, 66, 78, 78],
+    columns: [125, 115, 75, 71, 56, 66, 78, 78],
     rightSpace: 15,
     blur: "blur(2px)",
     background: "rgba(177, 231, 194, 0.4)",
+    corners: ["6px 0px 0px 6px", "0px 6px 6px 0px"],
     subtotalGap: 6,
   });
   assert.equal(await p.getByRole("img", { name: "Договор отмечен", exact: true }).count(), 1);
   assert.equal(await p.getByRole("img", { name: "Договор не отмечен", exact: true }).count(), 1);
   assert.equal(await p.locator(".contract-mark.checked").evaluate((mark) => getComputedStyle(mark).borderWidth), "0px");
-  assert.equal(await p.locator(".contract-mark:not(.checked)").evaluate((mark) => getComputedStyle(mark).borderWidth), "1px");
+  assert.deepEqual(
+    await p.locator(".contract-mark:not(.checked)").evaluate((mark) =>
+      ["::before", "::after"].map((arm) => getComputedStyle(mark, arm).backgroundColor),
+    ),
+    ["rgb(120, 134, 154)", "rgb(120, 134, 154)"],
+  );
   assert.equal(await p.locator("tbody tr:not(.group, .sum) td:nth-child(5)").last().innerText(), "20");
   assert.equal(await p.locator("tfoot td").first().innerText(), "Итого общий");
   assert.equal(await p.locator("tbody .sum td").first().innerText(), "Итого");
@@ -184,6 +193,7 @@ async function checkDetails(p) {
   assert.equal(await p.locator("tfoot td:nth-child(8)").innerText(), "10 ч");
   assert.equal(await p.locator("tfoot td:nth-child(9)").innerText(), "0 ₽");
   await p.getByRole("button", { name: "Иван", exact: true }).click();
+  assert.equal(await p.locator("#hn").evaluate((note) => getComputedStyle(note).cursor), "default");
   await checkMissingTooltip(p, "#hn", "missing-h", /«Факт»/);
   await checkMissingTooltip(p, "#mn", "missing-m", /«Итого факт, руб»/);
   await checkMissingTooltip(p, "tfoot td:nth-child(11) span", "missing-m", /«Итого факт, руб»/);
@@ -260,7 +270,8 @@ async function checkMonthPreviews(p) {
   await personOpacity("1");
   await p.waitForFunction(() =>
     [...document.querySelectorAll(".month-preview")].every(
-      (preview) => preview.offsetHeight === 42 &&
+      (preview) => preview.offsetHeight === 37 &&
+        getComputedStyle(preview.firstElementChild).paddingTop === "1px" &&
         getComputedStyle(preview.closest("button")).paddingBottom === "7px",
     ),
   );
