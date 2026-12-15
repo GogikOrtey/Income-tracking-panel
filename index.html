@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Шаблон панели доходов с фильтрами, таблицей и обновлением в боковом меню. Сборка встраивает стили, CSV-парсер и управление страницей в один файл. -->
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Доходы команды</title><style>/* Компоновка page.html по высоте окна, оформление фильтров, меток сотрудников и итогов. app.js включает размытие краёв таблицы. */
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Доходы команды</title><style>/* Компоновка page.html, ширина колонок, фильтры, метки и полупрозрачные итоги. app.js включает размытие краёв таблицы. */
 * {
   box-sizing: border-box;
 }
@@ -268,6 +268,11 @@ table {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
+main:not(.stats) table {
+  table-layout: fixed;
+  width: calc(100% - 15px);
+  min-width: 895px;
+}
 th,
 td {
   text-align: left;
@@ -289,24 +294,47 @@ thead {
 }
 tfoot {
   bottom: 0;
+  backdrop-filter: blur(2px);
 }
 th {
   color: #65748b;
   font-weight: 500;
   vertical-align: bottom;
 }
-main:not(.stats) tr > :nth-child(2) {
+main:not(.stats) :is(th, td) {
+  min-width: 0;
+  max-width: none;
+  padding-inline: 7px;
+}
+main:not(.stats) th:first-child {
+  width: 62px;
+}
+main:not(.stats) th:nth-child(2) {
   width: 125px;
-  min-width: 125px;
-  max-width: 125px;
 }
-main:not(.stats) tr > :nth-child(3) {
-  width: 120px;
-  min-width: 120px;
-  max-width: 120px;
+main:not(.stats) th:nth-child(3) {
+  width: 115px;
 }
-main:not(.stats) td:nth-child(12) {
-  min-width: 160px;
+main:not(.stats) th:nth-child(4) {
+  width: 86px;
+}
+main:not(.stats) .person-badge {
+  padding-inline: 5px;
+}
+main:not(.stats) th:nth-child(11) {
+  width: 76px;
+}
+main:not(.stats) th:nth-child(5) {
+  width: 75px;
+}
+main:not(.stats) th:is(:nth-child(6), :nth-child(8)) {
+  width: 56px;
+}
+main:not(.stats) th:nth-child(7) {
+  width: 46px;
+}
+main:not(.stats) th:is(:nth-child(9), :nth-child(10)) {
+  width: 68px;
 }
 tr > *:nth-child(n + 6):nth-child(-n + 11),
 .stats tr > *:nth-child(n + 2) {
@@ -324,13 +352,18 @@ td:nth-child(8) {
   background: #f5f8fc;
   font-weight: 600;
 }
-.sum {
+tbody .sum {
   background: #f0f6ff;
+}
+tfoot .sum {
+  background: transparent;
+}
+tfoot td {
+  background: rgb(240 246 255 / 40%);
 }
 main:not(.stats) tfoot td:first-child {
   position: sticky;
   left: 0;
-  background: inherit;
 }
 footer {
   margin-top: auto;
@@ -460,7 +493,7 @@ footer button {
 </style></head>
 <body><header><h1><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#2875ec"/><path d="M9 26v-6m6 6V16m6 10v-7m6 7V12M8 15l7-6 6 4 6-6" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Доходы команды</h1><nav><a href="#details">Начисления</a><a href="#stats">Статистика</a></nav><span id="status" role="status">Загрузка…</span></header>
 <main><aside><div id="staff"><h3>Сотрудники</h3><div id="people"></div></div>
-<footer><button id="refresh" aria-label="Обновить данные" title="Обновить данные"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M5.2 9a7.5 7.5 0 0 1 12.2-3L20 10M4 14l2.6 4A7.5 7.5 0 0 0 18.8 15"/></svg></button><span id="updated"></span></footer></aside>
+<footer><span id="updated"></span><button id="refresh" aria-label="Обновить данные" title="Обновить данные"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M5.2 9a7.5 7.5 0 0 1 12.2-3L20 10M4 14l2.6 4A7.5 7.5 0 0 0 18.8 15"/></svg></button></footer></aside>
 <section><div id="months" aria-label="Месяц"></div><article><h2 id="title"></h2>
 <div class="cards"><div>Отработано часов<strong id="hours">—</strong><small id="hn"></small></div><div><span id="income-label">Итоговый доход всей команды</span><strong id="income">—</strong><small id="mn"></small></div></div>
 <p role="alert" id="error"></p><p id="warning"></p><div id="chart" hidden><div id="ring"></div><div><h3>Доли сотрудников</h3><button id="byM">Доход</button> <button id="byH">Часы</button><p id="note"></p></div></div>
@@ -572,7 +605,7 @@ function total(rows, key) {
 }
 if (typeof module !== "undefined") module.exports = { decode, total, numeric };
 ;
-// Управляет фильтрами, метками сотрудников, итогами, статистикой и прокруткой. Для file:// получает данные через страницу сервиса на HTTPS.
+// Управляет фильтрами, метками сотрудников, форматом чисел, итогами и прокруткой. Для file:// получает данные через страницу сервиса на HTTPS.
 const site = "https://truebot.pro/workspace/income/";
 const storageKey = "income-filters";
 const personColors = new Map([
@@ -606,22 +639,27 @@ function element(tag, text = "", cls = "") {
   node.className = cls;
   return node;
 }
-// Форматирует числа и единицы в обеих вкладках.
+// Форматирует числа с пробелами между тысячами и русским десятичным разделителем.
+function formatNumber(value, maximumFractionDigits) {
+  return value.toLocaleString("ru-RU", {
+    useGrouping: "always",
+    maximumFractionDigits,
+  });
+}
+// Форматирует часы и деньги с единицами в обеих вкладках.
 function format(value, key) {
   if (value === null) return "—";
   return (
-    (key === "m" ? value / 100 : value).toLocaleString("ru-RU", {
-      maximumFractionDigits: key === "m" ? 2 : 5,
-    }) + (key === "m" ? " ₽" : " ч")
+    formatNumber(key === "m" ? value / 100 : value, key === "m" ? 2 : 5) +
+    (key === "m" ? " ₽" : " ч")
   );
 }
 // Добавляет отметку о пропусках к итогам фактических часов и дохода.
-function summary(list, key, empty = "—") {
+function summary(list, key) {
   const { value, miss } = total(list, key);
-  const result = value === null ? empty : format(value, key);
-  return miss
-    ? [result, "пропусков " + miss].filter(Boolean).join(" · ")
-    : result;
+  return (
+    format(value, key) + (miss ? " · пропусков " + formatNumber(miss, 0) : "")
+  );
 }
 // Оформляет имя сотрудника в таблице округлой меткой с цветом меню или диаграммы.
 function markPerson(cell, name, color = personColors.get(name.toLowerCase())) {
@@ -712,9 +750,7 @@ function statistics(groups, list) {
       name,
       summary(group, "h"),
       summary(group, "m"),
-      share === null
-        ? "—"
-        : share.toLocaleString("ru-RU", { maximumFractionDigits: 1 }) + "%",
+      share === null ? "—" : formatNumber(share, 1) + "%",
     ]);
     markPerson(tr.firstChild, name, color);
     if (share) {
@@ -738,21 +774,30 @@ function statistics(groups, list) {
 // Выводит суммы в соответствующих числовых колонках группы или всей таблицы.
 function detailTotals(list, part) {
   const amounts = amountFields.map(([key, kind]) => {
-    if (key === "h") return summary(list, key, "");
     if (key === "m") return summary(list, key);
-    return format(total(list, key).value, kind);
+    const { value } = total(list, key);
+    return key === "h" && value === null ? "" : format(value, kind);
   });
   line(["Итого", "", "", "", "", ...amounts, ""], "sum", part);
 }
 // Выводит начисления и промежуточные итоги сотрудников, затем закрепляет общий итог выборки.
 function details(groups, list) {
-  line(fields, "", table.tHead);
+  line(
+    fields.map((field, i) => (i === 8 ? "Ставка в час" : field)),
+    "",
+    table.tHead,
+  );
   for (const group of groups) {
     if (!selected.person)
       line([group[0].person], "group").firstChild.colSpan = fields.length;
     for (const row of group) {
       const values = row.cells.map((value) => value || null);
-      if (Number.isFinite(row.m)) values[10] = format(row.m, "m");
+      for (const [i, [key, kind]] of amountFields.entries()) {
+        const value = row[key];
+        if (Number.isFinite(value))
+          values[5 + i] =
+            kind === "m" ? format(value, kind) : formatNumber(value, 20);
+      }
       markPerson(line(values).cells[3], row.person);
     }
     if (groups.length > 1) detailTotals(group);
@@ -865,7 +910,9 @@ function render() {
       value === null && key === "h" && list.length
         ? "Часы не заполнены"
         : format(value, key);
-    get(key + "n").textContent = miss ? "Пропущено значений — " + miss : "";
+    get(key + "n").textContent = miss
+      ? "Пропущено значений — " + formatNumber(miss, 0)
+      : "";
   }
   get("warning").textContent =
     (excluded.length

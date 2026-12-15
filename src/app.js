@@ -1,4 +1,4 @@
-// Управляет фильтрами, метками сотрудников, итогами, статистикой и прокруткой. Для file:// получает данные через страницу сервиса на HTTPS.
+// Управляет фильтрами, метками сотрудников, форматом чисел, итогами и прокруткой. Для file:// получает данные через страницу сервиса на HTTPS.
 const site = "https://truebot.pro/workspace/income/";
 const storageKey = "income-filters";
 const personColors = new Map([
@@ -32,22 +32,27 @@ function element(tag, text = "", cls = "") {
   node.className = cls;
   return node;
 }
-// Форматирует числа и единицы в обеих вкладках.
+// Форматирует числа с пробелами между тысячами и русским десятичным разделителем.
+function formatNumber(value, maximumFractionDigits) {
+  return value.toLocaleString("ru-RU", {
+    useGrouping: "always",
+    maximumFractionDigits,
+  });
+}
+// Форматирует часы и деньги с единицами в обеих вкладках.
 function format(value, key) {
   if (value === null) return "—";
   return (
-    (key === "m" ? value / 100 : value).toLocaleString("ru-RU", {
-      maximumFractionDigits: key === "m" ? 2 : 5,
-    }) + (key === "m" ? " ₽" : " ч")
+    formatNumber(key === "m" ? value / 100 : value, key === "m" ? 2 : 5) +
+    (key === "m" ? " ₽" : " ч")
   );
 }
 // Добавляет отметку о пропусках к итогам фактических часов и дохода.
-function summary(list, key, empty = "—") {
+function summary(list, key) {
   const { value, miss } = total(list, key);
-  const result = value === null ? empty : format(value, key);
-  return miss
-    ? [result, "пропусков " + miss].filter(Boolean).join(" · ")
-    : result;
+  return (
+    format(value, key) + (miss ? " · пропусков " + formatNumber(miss, 0) : "")
+  );
 }
 // Оформляет имя сотрудника в таблице округлой меткой с цветом меню или диаграммы.
 function markPerson(cell, name, color = personColors.get(name.toLowerCase())) {
@@ -138,9 +143,7 @@ function statistics(groups, list) {
       name,
       summary(group, "h"),
       summary(group, "m"),
-      share === null
-        ? "—"
-        : share.toLocaleString("ru-RU", { maximumFractionDigits: 1 }) + "%",
+      share === null ? "—" : formatNumber(share, 1) + "%",
     ]);
     markPerson(tr.firstChild, name, color);
     if (share) {
@@ -164,21 +167,30 @@ function statistics(groups, list) {
 // Выводит суммы в соответствующих числовых колонках группы или всей таблицы.
 function detailTotals(list, part) {
   const amounts = amountFields.map(([key, kind]) => {
-    if (key === "h") return summary(list, key, "");
     if (key === "m") return summary(list, key);
-    return format(total(list, key).value, kind);
+    const { value } = total(list, key);
+    return key === "h" && value === null ? "" : format(value, kind);
   });
   line(["Итого", "", "", "", "", ...amounts, ""], "sum", part);
 }
 // Выводит начисления и промежуточные итоги сотрудников, затем закрепляет общий итог выборки.
 function details(groups, list) {
-  line(fields, "", table.tHead);
+  line(
+    fields.map((field, i) => (i === 8 ? "Ставка в час" : field)),
+    "",
+    table.tHead,
+  );
   for (const group of groups) {
     if (!selected.person)
       line([group[0].person], "group").firstChild.colSpan = fields.length;
     for (const row of group) {
       const values = row.cells.map((value) => value || null);
-      if (Number.isFinite(row.m)) values[10] = format(row.m, "m");
+      for (const [i, [key, kind]] of amountFields.entries()) {
+        const value = row[key];
+        if (Number.isFinite(value))
+          values[5 + i] =
+            kind === "m" ? format(value, kind) : formatNumber(value, 20);
+      }
       markPerson(line(values).cells[3], row.person);
     }
     if (groups.length > 1) detailTotals(group);
@@ -291,7 +303,9 @@ function render() {
       value === null && key === "h" && list.length
         ? "Часы не заполнены"
         : format(value, key);
-    get(key + "n").textContent = miss ? "Пропущено значений — " + miss : "";
+    get(key + "n").textContent = miss
+      ? "Пропущено значений — " + formatNumber(miss, 0)
+      : "";
   }
   get("warning").textContent =
     (excluded.length

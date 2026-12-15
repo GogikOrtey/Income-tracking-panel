@@ -1,4 +1,4 @@
-/* Компоновка page.html по высоте окна, оформление фильтров, меток сотрудников и итогов. app.js включает размытие краёв таблицы. */
+/* Компоновка page.html, ширина колонок, фильтры, метки и полупрозрачные итоги. app.js включает размытие краёв таблицы. */
 * {
   box-sizing: border-box;
 }
@@ -266,6 +266,11 @@ table {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
+main:not(.stats) table {
+  table-layout: fixed;
+  width: calc(100% - 15px);
+  min-width: 895px;
+}
 th,
 td {
   text-align: left;
@@ -287,24 +292,47 @@ thead {
 }
 tfoot {
   bottom: 0;
+  backdrop-filter: blur(2px);
 }
 th {
   color: #65748b;
   font-weight: 500;
   vertical-align: bottom;
 }
-main:not(.stats) tr > :nth-child(2) {
+main:not(.stats) :is(th, td) {
+  min-width: 0;
+  max-width: none;
+  padding-inline: 7px;
+}
+main:not(.stats) th:first-child {
+  width: 62px;
+}
+main:not(.stats) th:nth-child(2) {
   width: 125px;
-  min-width: 125px;
-  max-width: 125px;
 }
-main:not(.stats) tr > :nth-child(3) {
-  width: 120px;
-  min-width: 120px;
-  max-width: 120px;
+main:not(.stats) th:nth-child(3) {
+  width: 115px;
 }
-main:not(.stats) td:nth-child(12) {
-  min-width: 160px;
+main:not(.stats) th:nth-child(4) {
+  width: 86px;
+}
+main:not(.stats) .person-badge {
+  padding-inline: 5px;
+}
+main:not(.stats) th:nth-child(11) {
+  width: 76px;
+}
+main:not(.stats) th:nth-child(5) {
+  width: 75px;
+}
+main:not(.stats) th:is(:nth-child(6), :nth-child(8)) {
+  width: 56px;
+}
+main:not(.stats) th:nth-child(7) {
+  width: 46px;
+}
+main:not(.stats) th:is(:nth-child(9), :nth-child(10)) {
+  width: 68px;
 }
 tr > *:nth-child(n + 6):nth-child(-n + 11),
 .stats tr > *:nth-child(n + 2) {
@@ -322,13 +350,18 @@ td:nth-child(8) {
   background: #f5f8fc;
   font-weight: 600;
 }
-.sum {
+tbody .sum {
   background: #f0f6ff;
+}
+tfoot .sum {
+  background: transparent;
+}
+tfoot td {
+  background: rgb(240 246 255 / 40%);
 }
 main:not(.stats) tfoot td:first-child {
   position: sticky;
   left: 0;
-  background: inherit;
 }
 footer {
   margin-top: auto;

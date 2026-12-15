@@ -1,4 +1,4 @@
-// Проверяет расчёты, метки, загрузку данных и прокрутку собранной панели в Chromium и Firefox.
+// Проверяет формат чисел, расчёты, метки, загрузку и прокрутку панели в Chromium и Firefox.
 global.Papa = require("papaparse");
 const assert = require("node:assert/strict"),
   pw = require("playwright"),
@@ -43,6 +43,7 @@ const csv = Papa.unparse([
   row("Алексей", "2", "800"),
   row("Георгий", "1", "500"),
   row("Иван", "", "0", "2027-01"),
+  row("Георгий", "10", "0", "2027-01"),
 ]);
 // Проверяет суммы по колонкам, ширину столбцов, цветовые метки и факт с пропусками.
 async function checkDetails(p) {
@@ -70,17 +71,50 @@ async function checkDetails(p) {
   const badge = p.locator("tbody td:nth-child(4) .person-badge").first();
   assert.equal(await badge.innerText(), "Алексей");
   assert.equal(
+    await badge.evaluate((span) => {
+      const text = document.createRange();
+      text.selectNodeContents(span);
+      return text.getClientRects().length;
+    }),
+    1,
+  );
+  assert.equal(
     await badge.evaluate((span) =>
       span.style.getPropertyValue("--person-color"),
     ),
     expectedColors.get("Алексей"),
   );
-  const columns = await p
-    .locator("thead th")
-    .evaluateAll((cells) =>
-      cells.slice(1, 3).map((cell) => cell.getBoundingClientRect().width),
-    );
-  assert.deepEqual(columns, [125, 120]);
+  const layout = await p.locator(".scroll").evaluate((scroller) => {
+    const table = scroller.querySelector("table");
+    const heading = table.tHead.rows[0].cells;
+    return {
+      columns: [1, 2, 4].map((i) => heading[i].getBoundingClientRect().width),
+      rightSpace:
+        scroller.clientWidth - Math.round(table.getBoundingClientRect().width),
+      blur: getComputedStyle(table.tFoot).backdropFilter,
+      background: getComputedStyle(table.tFoot.rows[0].cells[0])
+        .backgroundColor,
+    };
+  });
+  assert.deepEqual(layout, {
+    columns: [125, 115, 75],
+    rightSpace: 15,
+    blur: "blur(2px)",
+    background: "rgba(240, 246, 255, 0.4)",
+  });
+  assert.equal(
+    await p.locator("thead th:nth-child(9)").innerText(),
+    "Ставка в час",
+  );
+  assert.match(
+    await p.locator("tbody td:nth-child(9)").first().innerText(),
+    /^1\s200 ₽$/,
+  );
+  assert.match(
+    await p.locator("tbody td:nth-child(10)").first().innerText(),
+    /^2\s500,5 ₽$/,
+  );
+  assert.equal(await p.locator("footer #updated + #refresh").count(), 1);
   const totals = (await p.locator("tfoot td").allTextContents()).slice(5, 11);
   assert.deepEqual(
     totals.map((text) => text.replace(/\s/g, "")),
@@ -94,10 +128,10 @@ async function checkDetails(p) {
     .locator("#months button")
     .filter({ hasText: /янв.*2027/i })
     .click();
-  assert.equal(
-    await p.locator("tfoot td:nth-child(8)").innerText(),
-    "пропусков 1",
-  );
+  assert.equal(await p.locator("tfoot td:nth-child(8)").innerText(), "10 ч");
+  await p.getByRole("button", { name: "Иван", exact: true }).click();
+  assert.equal(await p.locator("tfoot td:nth-child(8)").innerText(), "");
+  await p.getByRole("button", { name: "Все сотрудники", exact: true }).click();
   await p
     .locator("#months button")
     .filter({ hasText: /дек.*2026/i })
