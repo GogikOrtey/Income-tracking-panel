@@ -1,9 +1,13 @@
-/* Сетка панели, прокручиваемая таблица и мобильные фильтры для page.html. */
+/* Компоновка page.html по высоте окна, оформление фильтров и закреплённых строк. app.js включает размытие на краях прокрутки. */
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: #f4f6fa;
   color: #192941;
   font:
@@ -57,14 +61,40 @@ h3 {
 }
 main {
   display: grid;
-  grid-template-columns: 205px minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) / 205px minmax(0, 1fr);
   gap: 24px;
   padding: 26px 3vw;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   max-width: 1900px;
-  margin: auto;
+  margin: 0 auto;
 }
 main.stats {
-  display: block;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  row-gap: 12px;
+}
+aside,
+#staff,
+section,
+article {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.stats aside {
+  display: contents;
+}
+.stats #staff {
+  display: none;
+}
+section {
+  grid-row: 1;
+  grid-column: 2;
+}
+.stats section {
+  grid-column: 1;
 }
 a,
 button {
@@ -100,11 +130,15 @@ button:disabled {
   margin-bottom: 6px;
   overflow-wrap: anywhere;
 }
+#people {
+  overflow: auto;
+}
 #months {
   gap: 6px;
   overflow: auto;
   white-space: nowrap;
   padding-bottom: 14px;
+  flex-shrink: 0;
 }
 #months button:first-letter {
   text-transform: uppercase;
@@ -122,6 +156,9 @@ article {
   border-radius: 13px;
   border: 1px solid #e9edf4;
   box-shadow: 0 5px 20px #23375506;
+}
+article > :not(.table-frame) {
+  flex-shrink: 0;
 }
 .cards {
   align-items: stretch;
@@ -154,9 +191,51 @@ small,
 p:empty {
   display: none;
 }
+#warning {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.table-frame {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  isolation: isolate;
+}
+.table-frame[hidden] {
+  display: none;
+}
 .scroll {
+  width: 100%;
   overflow: auto;
-  max-height: 58vh;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+}
+.table-frame::before,
+.table-frame::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  width: var(--scroll-width);
+  height: 25px;
+  max-height: var(--rows-height);
+  pointer-events: none;
+  visibility: hidden;
+}
+.table-frame::before {
+  top: var(--head-height);
+  backdrop-filter: blur(6px);
+  mask-image: linear-gradient(to bottom, black, transparent);
+}
+.table-frame::after {
+  bottom: var(--foot-offset);
+  backdrop-filter: blur(6px);
+  mask-image: linear-gradient(to top, black, transparent);
+}
+.table-frame.more-above::before,
+.table-frame.more-below::after {
+  visibility: visible;
 }
 table {
   border-collapse: separate;
@@ -175,16 +254,25 @@ td {
   min-width: 85px;
   max-width: 270px;
 }
-th {
+thead,
+tfoot {
   position: sticky;
+  z-index: 2;
+}
+thead {
   top: 0;
   background: #fff;
+}
+tfoot {
+  bottom: 0;
+}
+th {
   color: #65748b;
   font-weight: 500;
   vertical-align: bottom;
 }
-td:nth-child(3),
-td:nth-child(12) {
+main:not(.stats) td:nth-child(3),
+main:not(.stats) td:nth-child(12) {
   min-width: 160px;
 }
 tr > *:nth-child(n + 6):nth-child(-n + 11),
@@ -206,14 +294,32 @@ td:nth-child(8) {
 .sum {
   background: #f0f6ff;
 }
+td.total-cell {
+  padding: 0;
+}
+.totals {
+  position: sticky;
+  left: 0;
+  width: 100cqw;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 11px 9px;
+}
 footer {
-  justify-content: center;
-  color: #65748b;
-  margin-top: 12px;
-  font-size: 14px;
+  margin-top: auto;
+  gap: 8px;
+  color: #66758b;
+  font-size: 12px;
 }
 footer button {
-  color: #1762ca;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  color: #65748b;
   background: transparent;
 }
 #chart {
@@ -222,8 +328,8 @@ footer button {
   padding: 16px;
 }
 #ring {
-  width: 170px;
-  height: 170px;
+  width: clamp(72px, 17dvh, 170px);
+  aspect-ratio: 1;
   border-radius: 50%;
   mask: radial-gradient(circle, transparent 45%, black 46%);
 }
@@ -236,8 +342,19 @@ i {
 }
 @media (max-width: 850px) {
   main {
-    display: block;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    gap: 8px;
     padding: 14px;
+  }
+  aside {
+    display: contents;
+  }
+  section {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  .stats section {
+    grid-row: 1;
   }
   header {
     flex-wrap: wrap;
@@ -252,7 +369,6 @@ i {
     display: flex;
     overflow: auto;
     gap: 6px;
-    margin-bottom: 12px;
   }
   #people button {
     width: auto;
@@ -268,16 +384,48 @@ i {
   .cards div {
     padding: 12px;
   }
-  footer {
-    flex-wrap: wrap;
-  }
   #status {
     font-size: 12px;
   }
 }
 @media (max-width: 520px) {
-  .cards {
+  header {
     display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  header svg {
+    flex: none;
+    width: 28px;
+    height: 28px;
+  }
+  nav {
+    grid-column: 1 / -1;
+  }
+  nav a,
+  #months button,
+  #people button {
+    padding-block: 7px;
+  }
+  #months {
+    padding-bottom: 8px;
+  }
+  .cards {
+    gap: 6px;
+    margin: 10px 0;
+  }
+  .cards div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #chart {
+    padding: 8px 0;
+  }
+  #ring {
+    width: min(23vw, 14dvh);
+  }
+  .stats :is(th, td) {
+    min-width: 0;
+    padding-inline: 5px;
   }
   #status {
     margin-left: 0;

@@ -1,12 +1,17 @@
-// Управляет фильтрами, статистикой и обновлениями. Для file:// использует скрытую страницу того же сервиса на HTTPS.
+// Управляет фильтрами, статистикой, прокруткой таблицы и обновлениями. Для file:// использует скрытую страницу сервиса на HTTPS.
 const site = "https://truebot.pro/workspace/income/";
 const storageKey = "income-filters";
+const scroll = document.querySelector(".scroll"),
+  tableFrame = scroll.parentElement,
+  table = scroll.querySelector("table");
 let selected = {},
   snapshot,
   metric = "m",
   busy = false,
   attempt = 0,
-  failure = "";
+  failure = "",
+  tableFilter = "",
+  tableSwipe;
 try {
   selected = JSON.parse(localStorage.getItem(storageKey)) || {};
 } catch {}
@@ -36,11 +41,12 @@ function summary(list, key) {
   const { value, miss } = total(list, key);
   return format(value, key) + (miss ? " · пропусков " + miss : "");
 }
-// Добавляет строку таблицы и возвращает её для оформления.
-function line(values, cls = "", tag = "td") {
+// Добавляет строку в указанную часть таблицы и возвращает её для оформления.
+function line(values, cls = "", part = table.tBodies[0]) {
   const tr = element("tr", "", cls);
-  for (const v of values) tr.append(element(tag, v || "—"));
-  document.querySelector("table").append(tr);
+  for (const v of values)
+    tr.append(element(part === table.tHead ? "th" : "td", v || "—"));
+  part.append(tr);
   return tr;
 }
 // Подписывает месяцы с указанием года.
@@ -91,7 +97,7 @@ function choices(id, values, key) {
 }
 // Показывает сводку и диаграмму для выбранного показателя.
 function statistics(groups, list) {
-  line(["Сотрудник", "Часы", "Доход", "Доля"], "", "th");
+  line(["Сотрудник", "Часы", "Доход", "Доля"], "", table.tHead);
   const sum = total(list, metric).value;
   const valid = sum > 0 && groups.every((g) => total(g, metric).value >= 0);
   let start = 0,
@@ -119,6 +125,7 @@ function statistics(groups, list) {
   line(
     ["Итого", summary(list, "h"), summary(list, "m"), valid ? "100%" : "—"],
     "sum",
+    table.tFoot,
   );
   get("ring").hidden = !valid;
   get("ring").style.background = valid
@@ -128,9 +135,9 @@ function statistics(groups, list) {
   get("byM").className = metric === "m" ? "active" : "";
   get("byH").className = metric === "h" ? "active" : "";
 }
-// Выводит все исходные колонки и итоги после каждого сотрудника.
-function details(groups) {
-  line(fields, "", "th");
+// Выводит начисления и промежуточные итоги сотрудников, затем закрепляет общий итог выборки.
+function details(groups, list) {
+  line(fields, "", table.tHead);
   for (const group of groups) {
     if (!selected.person)
       line([group[0].person], "group").firstChild.colSpan = fields.length;
@@ -139,17 +146,89 @@ function details(groups) {
       if (Number.isFinite(row.m)) values[10] = format(row.m, "m");
       line(values);
     }
-    const tr = line(
-      ["Итого", summary(group, "h"), "", "", summary(group, "m"), ""],
-      "sum",
-    );
-    tr.firstChild.colSpan = 7;
+    if (groups.length > 1) {
+      const tr = line(
+        ["Итого", summary(group, "h"), "", "", summary(group, "m"), ""],
+        "sum",
+      );
+      tr.firstChild.colSpan = 7;
+    }
   }
+  const cell = line(["Итого"], "sum", table.tFoot).firstChild;
+  const totals = element("div", "", "totals");
+  cell.colSpan = fields.length;
+  cell.className = "total-cell";
+  totals.append(
+    element("span", "Итого"),
+    element("span", summary(list, "h")),
+    element("span", summary(list, "m")),
+  );
+  cell.replaceChildren(totals);
+}
+// Включает размытие рядом с закреплёнными строками, если за видимым краем есть данные.
+function scrollEdges() {
+  const headHeight = table.tHead.offsetHeight;
+  const footHeight = table.tFoot.offsetHeight;
+  const beyondTop = scroll.scrollTop > 1;
+  const beyondBottom =
+    scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop > 1;
+  tableFrame.style.setProperty("--head-height", headHeight + "px");
+  tableFrame.style.setProperty(
+    "--foot-offset",
+    scroll.offsetHeight - scroll.clientHeight + footHeight + "px",
+  );
+  tableFrame.style.setProperty(
+    "--rows-height",
+    Math.max(0, scroll.clientHeight - headHeight - footHeight) + "px",
+  );
+  tableFrame.style.setProperty("--scroll-width", scroll.clientWidth + "px");
+  tableFrame.classList.toggle("more-above", beyondTop);
+  tableFrame.classList.toggle("more-below", beyondBottom);
+}
+// Направляет вертикальное колесо над панелью в таблицу, сохраняя нативные жесты внутри неё.
+function scrollRows(event) {
+  if (
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.defaultPrevented ||
+    Math.abs(event.deltaY) <= Math.abs(event.deltaX) ||
+    scroll.contains(event.target) ||
+    scroll.scrollHeight <= scroll.clientHeight
+  )
+    return;
+  const unit =
+    event.deltaMode === 1
+      ? 16
+      : event.deltaMode === 2
+        ? scroll.clientHeight
+        : 1;
+  event.preventDefault();
+  scroll.scrollTop += event.deltaY * unit;
+}
+// Запоминает начало одиночного жеста за пределами таблицы.
+function startSwipe(event) {
+  tableSwipe = undefined;
+  if (event.touches.length !== 1 || scroll.contains(event.target)) return;
+  const { clientX: x, clientY: y } = event.touches[0];
+  tableSwipe = { x, y, axis: "" };
+}
+// Прокручивает строки вертикальным жестом, оставляя горизонтальные жесты фильтрам.
+function swipeRows(event) {
+  if (!tableSwipe || event.touches.length !== 1 || !event.cancelable) return;
+  if (scroll.scrollHeight <= scroll.clientHeight) return;
+  const { clientX, clientY } = event.touches[0];
+  const dx = Math.abs(clientX - tableSwipe.x);
+  const dy = tableSwipe.y - clientY;
+  if (!tableSwipe.axis && Math.max(dx, Math.abs(dy)) >= 8)
+    tableSwipe.axis = dx < Math.abs(dy) ? "y" : "x";
+  if (tableSwipe.axis !== "y") return;
+  event.preventDefault();
+  scroll.scrollTop += dy;
+  tableSwipe.y = clientY;
 }
 // Применяет фильтры к последнему снимку и синхронизирует оба экрана.
 function render() {
   const stats = location.hash === "#stats";
-  document.querySelector("aside").hidden = stats;
   document.querySelector("main").className = stats ? "stats" : "";
   for (const a of document.links)
     a.className = (a.hash === "#stats") === stats ? "active" : "";
@@ -198,10 +277,22 @@ function render() {
         ". "
       : "") +
     (bad.length ? "Проверьте значения в строках " + bad.join(", ") : "");
+  get("warning").title = get("warning").textContent;
   get("empty").textContent = list.length ? "" : "Нет записей за месяц";
-  document.querySelector("table").replaceChildren();
+  for (const part of table.children) part.replaceChildren();
+  tableFrame.hidden = !list.length;
+  scroll.setAttribute(
+    "aria-label",
+    stats ? "Таблица статистики" : "Таблица начислений",
+  );
   get("chart").hidden = !stats || !list.length;
   if (list.length) (stats ? statistics : details)(groups, list);
+  const filter = JSON.stringify([stats, selected.month, name]);
+  if (filter !== tableFilter) {
+    scroll.scrollTo(0, 0);
+    tableFilter = filter;
+  }
+  scrollEdges();
 }
 // Получает снимок с домена панели без кеширования браузером.
 async function download() {
@@ -292,6 +383,13 @@ if (location.hash === "#source" && parent !== window) {
     .then((data) => parent.postMessage(data, "*"))
     .catch(() => parent.postMessage(null, "*"));
 } else {
+  scroll.addEventListener("scroll", scrollEdges);
+  document.addEventListener("wheel", scrollRows, { passive: false });
+  document.addEventListener("touchstart", startSwipe, { passive: true });
+  document.addEventListener("touchmove", swipeRows, { passive: false });
+  const tableSize = new ResizeObserver(scrollEdges);
+  for (const target of [scroll, table, table.tHead, table.tFoot])
+    tableSize.observe(target);
   get("refresh").onclick = refresh;
   get("byH").onclick = () => {
     metric = "h";

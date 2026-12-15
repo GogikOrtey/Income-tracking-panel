@@ -1,4 +1,4 @@
-// Проверяет расчёты и работу собранного HTML с тестовым источником или опубликованной таблицей.
+// Проверяет расчёты, загрузку данных и прокрутку собранной панели в Chromium и Firefox.
 global.Papa = require("papaparse");
 const assert = require("node:assert/strict"),
   pw = require("playwright"),
@@ -47,6 +47,59 @@ const csv = Papa.unparse([
 assert.equal(numeric("12,345", true), 1234500);
 assert.equal(total(decode(csv).rows, "h").miss, 1);
 assert.throws(() => decode("<html>"));
+const fullCsv = Papa.unparse([
+  header,
+  ...Array.from({ length: 60 }, (_, i) =>
+    row("Сотрудник " + (i + 1), "1", "100"),
+  ),
+]);
+// Проверяет прокрутку снаружи таблицы, закреплённые итоги и края на обеих вкладках.
+async function checkLayout(p) {
+  const frame = p.locator(".table-frame");
+  for (const hash of ["#details", "#stats"]) {
+    await p.setViewportSize({ width: 1280, height: 1000 });
+    await p.click('a[href="' + hash + '"]');
+    await p.waitForFunction(
+      () => document.querySelectorAll("tbody tr").length >= 60,
+    );
+    assert.match(await p.locator("tfoot").innerText(), /6\s000/);
+    for (const width of [1280, 360]) {
+      await p.setViewportSize({ width, height: width === 1280 ? 1000 : 720 });
+      await frame.evaluate(
+        (node) => (node.querySelector(".scroll").scrollTop = 0),
+      );
+      await p.waitForSelector(".table-frame.more-below:not(.more-above)");
+      const bounds = await p.evaluate(() => {
+        const scroll = document.querySelector(".scroll");
+        const foot = document.querySelector("tfoot").getBoundingClientRect();
+        return {
+          viewport: innerHeight,
+          page: document.documentElement.scrollHeight,
+          refresh: document.querySelector("#refresh").getBoundingClientRect()
+            .bottom,
+          tableBottom: scroll.getBoundingClientRect().top + scroll.clientHeight,
+          foot: foot.bottom,
+        };
+      });
+      assert.equal(bounds.page, bounds.viewport);
+      assert.ok(bounds.refresh <= bounds.viewport);
+      assert.ok(Math.abs(bounds.foot - bounds.tableBottom) <= 1);
+      await p.locator("h1").hover();
+      await p.mouse.wheel(0, 180);
+      await p.waitForSelector(".table-frame.more-above.more-below");
+      await p.locator("#refresh").hover();
+      await p.mouse.wheel(0, 100000);
+      await p.waitForSelector(".table-frame.more-above:not(.more-below)");
+      assert.ok(
+        await p
+          .locator("tfoot")
+          .evaluate(
+            (foot) => foot.getBoundingClientRect().bottom <= innerHeight,
+          ),
+      );
+    }
+  }
+}
 // Проверяет браузер на локальном файле и в режиме HTTPS.
 async function check(engine, live) {
   const browser = await pw[engine].launch();
@@ -56,7 +109,8 @@ async function check(engine, live) {
       p.setDefaultTimeout(10000);
       p.on("pageerror", (e) => console.error(e.message));
       let count = 0,
-        broken = false;
+        broken = false,
+        full = false;
       if (!live) {
         await p.clock.install();
         await p.route(site, (route) =>
@@ -67,7 +121,11 @@ async function check(engine, live) {
           return route.fulfill({
             json: {
               time: Date.now(),
-              csv: broken ? "bad" : csv.replace("800", String(799 + count)),
+              csv: broken
+                ? "bad"
+                : full
+                  ? fullCsv
+                  : csv.replace("800", String(799 + count)),
             },
           });
         });
@@ -117,11 +175,19 @@ async function check(engine, live) {
       await p.click('a[href="#stats"]');
       await p.waitForSelector("main.stats");
       await p.setViewportSize({ width: 360, height: 720 });
-      assert.ok(
-        await p.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth,
-        ),
+      await p.waitForFunction(
+        () => document.documentElement.scrollWidth <= innerWidth,
       );
+      if (!live && url === site) {
+        await p.setViewportSize({ width: 1280, height: 1000 });
+        await p.waitForSelector(
+          ".table-frame:not(.more-above):not(.more-below)",
+        );
+        full = true;
+        await p.click("#refresh");
+        await p.waitForSelector("tbody tr:nth-child(60)");
+        await checkLayout(p);
+      }
       await p.close();
       console.log(engine, url, "OK");
     }
@@ -135,6 +201,6 @@ async function run() {
     await check(engine, process.argv.includes("--live"));
 }
 run().catch((e) => {
-  console.error(e.message.slice(0, 350));
+  console.error(e);
   process.exitCode = 1;
 });
