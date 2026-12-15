@@ -1,5 +1,6 @@
 {
   "devDependencies": {
+    "canvas-confetti": "^1.9.4",
     "papaparse": "^5.7.2",
     "playwright": "^1.66.0",
     "prettier": "^3.10.3"

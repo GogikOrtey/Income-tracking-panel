@@ -1,5 +1,5 @@
 // Управляет фильтрами, итогами, диаграммой, прокруткой, подсказками и меню настроек. Для file:// получает снимок данных через страницу сервиса на HTTPS.
-// После перерисовки Web Animations API запускает текущие или прежние переходы по настройке браузера. Системное уменьшение движения отключает оба набора.
+// После перерисовки Web Animations API запускает текущие или прежние переходы по настройке браузера. Кнопка в углу запускает canvas-confetti с учётом системного уменьшения движения.
 const site = "https://truebot.pro/workspace/income/";
 const storageKey = "income-filters";
 const animationKey = "income-animations";
@@ -24,6 +24,7 @@ let selected = {},
   view;
 const motion = matchMedia("(prefers-reduced-motion: no-preference)");
 const root = document.documentElement;
+const fireConfetti = window.confetti.create(null, { resize: true });
 const cardValues = [...document.querySelectorAll(".cards strong")];
 let classicMotion = false, scrollTransition = 0, manualRefresh;
 const easeOut = "cubic-bezier(.22, 1, .36, 1)",
@@ -848,11 +849,30 @@ function cancelViewAnimations() {
   for (const animation of document.getAnimations())
     if (animation.id === "income-modern" || animation.id === "income-update") animation.cancel();
 }
-// Применяет выбранный набор к стилям и синхронизирует индикатор текущего обновления.
+// Запускает конфетти вверх от кнопки в сторону центра окна. Библиотека рисует частицы поверх страницы и удаляет холст после падения.
+function celebrate(event) {
+  if (!motion.matches) return;
+  const { x, y, width, height } = event.currentTarget.getBoundingClientRect();
+  fireConfetti({
+    origin: {
+      x: (x + width / 2) / root.clientWidth,
+      y: (y + height / 2) / root.clientHeight,
+    },
+    angle: root.clientWidth < 600 ? 108 : 125,
+    spread: 60,
+    startVelocity: Math.min(95, Math.max(50, root.clientHeight / 10)),
+    particleCount: 100,
+    gravity: 1.15,
+    ticks: 150,
+    zIndex: 21,
+  });
+}
+// Применяет выбранный набор к стилям, индикатору обновления и кнопке конфетти.
 function applyMotionMode() {
   root.classList.toggle("classic-motion", classicMotion);
   root.classList.toggle("modern-motion", !classicMotion);
   get("refresh").classList.toggle("spinning", busy && !classicMotion && motion.matches);
+  get("celebrate").disabled = !motion.matches;
 }
 // Связывает настройки с режимом анимаций и закрывает меню повторным нажатием, кликом снаружи или Escape.
 function bindSettings() {
@@ -926,9 +946,13 @@ if (location.hash === "#source" && parent !== window) {
     .catch(() => parent.postMessage(null, "*"));
 } else {
   bindSettings();
+  get("celebrate").addEventListener("click", celebrate);
   // Учитывает системное уменьшение движения, в том числе при смене настройки в открытой вкладке.
   motion.addEventListener("change", () => {
-    if (!motion.matches) cancelViewAnimations();
+    if (!motion.matches) {
+      cancelViewAnimations();
+      fireConfetti.reset();
+    }
     applyMotionMode();
   });
   scroll.addEventListener("scroll", scrollEdges);

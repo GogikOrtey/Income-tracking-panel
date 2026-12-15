@@ -1,4 +1,4 @@
-// Проверяет начисления, сводки месяцев, интерактивную статистику, анимации, загрузку и прокрутку в Chromium и Firefox. Перед замерами геометрии ждёт окончания анимаций.
+// Проверяет начисления, сводки месяцев, интерактивную статистику, анимации, конфетти, загрузку и прокрутку в Chromium и Firefox. Перед замерами геометрии ждёт окончания анимаций.
 global.Papa = require("papaparse");
 const assert = require("node:assert/strict"),
   pw = require("playwright"),
@@ -138,6 +138,41 @@ async function checkMotion(p) {
     .find((animation) => animation.id === "income-modern")?.effect.getTiming().duration), 1000);
   await p.click("#byM");
   await settle(p);
+}
+// Проверяет запуск и уборку конфетти, положение кнопки и неизменность раскладки.
+async function checkConfetti(p) {
+  await settle(p);
+  const button = p.getByRole("button", { name: "Запустить конфетти" });
+  const canvas = p.locator("body > canvas");
+  const viewport = p.viewportSize();
+  const box = await button.boundingBox();
+  assert.ok(viewport.width - box.x - box.width <= 16);
+  assert.ok(viewport.height - box.y - box.height <= 16);
+
+  // Снимает геометрию шапки и основного содержимого до и после запуска эффекта.
+  const [before, after] = await button.evaluate((node) => {
+    const layout = () => [...document.querySelectorAll("header, main, article, .scroll")]
+      .map((item) => item.getBoundingClientRect().toJSON());
+    const before = layout();
+    node.click();
+    return [before, layout()];
+  });
+  assert.deepEqual(after, before);
+  assert.equal(await canvas.evaluate((node) => getComputedStyle(node).pointerEvents), "none");
+  await p.waitForFunction(() => {
+    const canvas = document.querySelector("body > canvas");
+    if (!canvas) return false;
+    const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+    return pixels.some((channel, index) => index % 4 === 3 && channel > 0);
+  });
+  await canvas.waitFor({ state: "detached" });
+
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.locator("#celebrate:disabled").waitFor();
+  await button.evaluate((node) => node.click());
+  assert.equal(await canvas.count(), 0);
+  await p.emulateMedia({ reducedMotion: null });
+  await p.locator("#celebrate:enabled").waitFor();
 }
 // Проверяет итоги, цветовые метки, размеры таблицы, общий заголовок и подсказку статуса.
 async function checkDetails(p) {
@@ -646,11 +681,13 @@ async function check(engine, live) {
       if (!live) {
         await checkStatistics(p);
         await checkMotion(p);
+        if (url === site) await checkConfetti(p);
       }
       await p.setViewportSize({ width: 360, height: 720 });
       await p.waitForFunction(
         () => document.documentElement.scrollWidth <= innerWidth,
       );
+      if (!live && url === file) await checkConfetti(p);
       if (!live && url === site) {
         await p.setViewportSize({ width: 1280, height: 1000 });
         await p.waitForSelector(

@@ -1,4 +1,4 @@
-/* Компоновка начислений и статистики, шапка с меню настроек и подсказкой статуса, диаграмма и таблицы. app.js включает размытие краёв таблицы.
+/* Компоновка начислений и статистики, шапка с меню настроек и подсказкой статуса, диаграмма, таблицы и закреплённая кнопка конфетти. app.js включает размытие краёв таблицы.
    Раздел «Анимации» задаёт CSS-эффекты, подложку .glider и временное скрытие горизонтальных полос при смене экрана. */
 :root {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -244,6 +244,31 @@ button:hover {
 }
 button:disabled {
   opacity: 0.55;
+}
+#celebrate {
+  position: fixed;
+  right: max(8px, env(safe-area-inset-right));
+  bottom: max(8px, env(safe-area-inset-bottom));
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #e3e8f0;
+  border-radius: 50%;
+  box-shadow: 0 3px 12px #253c6026;
+  font-size: 22px;
+  line-height: 1;
+}
+@media (max-width: 520px) {
+  #celebrate {
+    right: max(4px, env(safe-area-inset-right));
+    bottom: max(4px, env(safe-area-inset-bottom));
+    width: 36px;
+    height: 36px;
+    font-size: 20px;
+  }
 }
 :focus-visible {
   outline: 2px solid #196be3;

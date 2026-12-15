@@ -1,4 +1,4 @@
-// Собирает автономный HTML из шаблона, стилей, скриптов и общей иконки шапки и фавиконки.
+// Собирает автономный HTML из шаблона, стилей, скриптов с библиотеками и общей иконки шапки и фавиконки.
 const fs = require("node:fs");
 // Читает исходники сборки как UTF-8.
 function read(file) {
@@ -6,11 +6,13 @@ function read(file) {
 }
 const code = [
   "node_modules/papaparse/papaparse.min.js",
+  "node_modules/canvas-confetti/dist/confetti.browser.js",
   "src/data.js",
   "src/app.js",
 ]
   .map(read)
   .join(";\n");
+const confettiLicense = read("node_modules/canvas-confetti/LICENSE").trim();
 const brand = read("src/brand.svg");
 fs.writeFileSync(
   "index.html",
@@ -20,5 +22,5 @@ fs.writeFileSync(
       `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(brand)}">`,
     )
     .replace("/*STYLE*/", () => read("src/style.css"))
-    .replace("/*CODE*/", () => code),
+    .replace("/*CODE*/", () => `/*\n${confettiLicense}\n*/\n${code}`),
 );

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Шаблон начислений и статистики команды с общей шапкой, меню настроек, фильтром месяца и таблицей. Сборка встраивает стили, иконку и код в HTML. -->
+<!-- Шаблон начислений и статистики команды с общей шапкой, меню настроек, фильтром месяца, таблицей и кнопкой конфетти. Сборка встраивает стили, иконку и код в HTML. -->
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Доходы команды</title><!--FAVICON--><style>/*STYLE*/</style></head>
 <body><header><h1><!--BRAND-->Доходы команды</h1><nav aria-label="Вкладки"><a href="">По сотрудникам</a><a href="#stats">Общая статистика</a></nav><div class="header-actions"><div class="data-status"><span id="status" role="status" aria-describedby="updated">Загрузка…</span><div id="updated" role="tooltip" hidden></div></div><button id="refresh" aria-label="Обновить данные" title="Обновить данные"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M5.2 9a7.5 7.5 0 0 1 12.2-3L20 10M4 14l2.6 4A7.5 7.5 0 0 0 18.8 15"/></svg><span>Обновить</span></button>
 <div class="settings">
@@ -31,4 +31,5 @@
 </div></article></section></main>
 <div id="missing-h" class="missing-tooltip" role="tooltip" hidden>Число строк, где фактические часы («Факт») не заполнены или указаны не числом. Ноль считается заполненным значением.</div>
 <div id="missing-m" class="missing-tooltip" role="tooltip" hidden>Число строк, где фактический доход («Итого факт, руб») не заполнен или указан не числом. Ноль считается заполненным значением.</div>
+<button id="celebrate" type="button" aria-label="Запустить конфетти" title="Запустить конфетти">🎉</button>
 <script>/*CODE*/</script></body></html>
