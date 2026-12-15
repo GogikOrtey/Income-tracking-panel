@@ -78,13 +78,13 @@ async function checkMotion(p) {
   await p.waitForFunction(() => getComputedStyle(document.querySelector(".scroll")).overflowX === "auto");
   const viewport = p.viewportSize();
   await p.setViewportSize({ width: 360, height: 720 });
-  // Снимает состояние синхронно после клика, пока hashchange ещё не перерисовал вкладку.
-  const onClick = await p.locator('a[href="#details"]').evaluate((link) => {
+  // Проверяет скрытие полос непосредственно после клика по вкладке.
+  const onClick = await p.locator('a[href=""]').evaluate((link) => {
     link.click();
     return getComputedStyle(document.querySelector(".scroll")).overflowX;
   });
   assert.equal(onClick, "hidden");
-  await p.waitForSelector('a[href="#details"][aria-current="page"]');
+  await p.waitForSelector('a[href=""][aria-current="page"]');
   await p.waitForFunction(() => {
     const table = document.querySelector(".scroll");
     return getComputedStyle(table).overflowX === "auto" && table.scrollWidth > table.clientWidth;
@@ -478,10 +478,11 @@ const fullCsv = Papa.unparse([
 async function checkLayout(p) {
   const frame = p.locator(".table-frame");
   const typography = new Map();
-  for (const hash of ["#details", "#stats"]) {
+  for (const hash of ["", "#stats"]) {
     await p.setViewportSize({ width: 1280, height: 1000 });
     await p.click('a[href="' + hash + '"]');
     await p.waitForSelector('a[href="' + hash + '"][aria-current="page"]');
+    assert.equal(await p.evaluate(() => location.hash), hash);
     await p.waitForFunction(
       () => document.querySelectorAll("tbody tr").length >= 60,
     );
@@ -501,7 +502,7 @@ async function checkLayout(p) {
           }),
         sharedSelectors,
       );
-      if (hash === "#details") typography.set(width, fontStyles);
+      if (hash === "") typography.set(width, fontStyles);
       else assert.deepEqual(fontStyles, typography.get(width));
       const tableSize = await p.locator("table").evaluate(
         (node) => getComputedStyle(node).fontSize,
@@ -559,9 +560,10 @@ async function checkLayout(p) {
   await tooltip.waitFor();
   const navBounds = await p.locator("nav").boundingBox();
   assert.ok((await tooltip.boundingBox()).y >= navBounds.y + navBounds.height);
-  const detailsTab = p.locator('a[href="#details"]');
+  const detailsTab = p.locator('a[href=""]');
   await detailsTab.click();
-  await p.waitForSelector('a[href="#details"][aria-current="page"]');
+  await p.waitForSelector('a[href=""][aria-current="page"]');
+  assert.equal(await p.evaluate(() => location.hash), "");
 }
 // Проверяет браузер на локальном файле и в режиме HTTPS.
 async function check(engine, live) {

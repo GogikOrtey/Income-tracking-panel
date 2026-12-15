@@ -1599,7 +1599,7 @@ body:has(.stats) nav .glider {
     <rect x="25" y="10" width="6" height="22" rx="1.5"/>
   </g>
 </svg>
-Доходы команды</h1><nav aria-label="Вкладки"><a href="#details">По сотрудникам</a><a href="#stats">Общая статистика</a></nav><div class="header-actions"><div class="data-status"><span id="status" role="status" aria-describedby="updated">Загрузка…</span><div id="updated" role="tooltip" hidden></div></div><button id="refresh" aria-label="Обновить данные" title="Обновить данные"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M5.2 9a7.5 7.5 0 0 1 12.2-3L20 10M4 14l2.6 4A7.5 7.5 0 0 0 18.8 15"/></svg><span>Обновить</span></button>
+Доходы команды</h1><nav aria-label="Вкладки"><a href="">По сотрудникам</a><a href="#stats">Общая статистика</a></nav><div class="header-actions"><div class="data-status"><span id="status" role="status" aria-describedby="updated">Загрузка…</span><div id="updated" role="tooltip" hidden></div></div><button id="refresh" aria-label="Обновить данные" title="Обновить данные"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M5.2 9a7.5 7.5 0 0 1 12.2-3L20 10M4 14l2.6 4A7.5 7.5 0 0 0 18.8 15"/></svg><span>Обновить</span></button>
 <div class="settings">
   <button id="settings-toggle" type="button" aria-label="Настройки" aria-expanded="false" aria-controls="settings-panel">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2702,9 +2702,18 @@ if (location.hash === "#source" && parent !== window) {
     });
     hideHorizontalScrollbars();
   };
-  // Скрывает полосы в том же событии клика, до отложенного hashchange.
+  // Скрывает полосы и открывает вкладку сотрудников без якоря в адресе.
   document.querySelector("nav").addEventListener("click", (event) => {
-    if (event.target.closest("a")) hideHorizontalScrollbars();
+    const link = event.target.closest("a");
+    if (!link) return;
+    hideHorizontalScrollbars();
+    if (!link.getAttribute("href") && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) {
+      event.preventDefault();
+      if (location.hash) {
+        history.pushState(null, "", location.pathname + location.search);
+        render();
+      }
+    }
   });
   get("byH").onclick = () => {
     metric = "h";

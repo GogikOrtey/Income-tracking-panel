@@ -964,9 +964,18 @@ if (location.hash === "#source" && parent !== window) {
     });
     hideHorizontalScrollbars();
   };
-  // Скрывает полосы в том же событии клика, до отложенного hashchange.
+  // Скрывает полосы и открывает вкладку сотрудников без якоря в адресе.
   document.querySelector("nav").addEventListener("click", (event) => {
-    if (event.target.closest("a")) hideHorizontalScrollbars();
+    const link = event.target.closest("a");
+    if (!link) return;
+    hideHorizontalScrollbars();
+    if (!link.getAttribute("href") && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) {
+      event.preventDefault();
+      if (location.hash) {
+        history.pushState(null, "", location.pathname + location.search);
+        render();
+      }
+    }
   });
   get("byH").onclick = () => {
     metric = "h";
