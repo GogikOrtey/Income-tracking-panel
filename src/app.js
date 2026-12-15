@@ -859,7 +859,7 @@ function celebrate(event) {
   const options = {
     spread: 60,
     startVelocity: Math.min(95, Math.max(50, root.clientHeight / 10)),
-    particleCount: 100,
+    particleCount: 200,
     gravity: 1.15,
     ticks: 150,
     zIndex: 21,

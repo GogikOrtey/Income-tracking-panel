@@ -260,8 +260,11 @@ button:disabled {
   border: 1px solid #e3e8f0;
   border-radius: 50%;
   box-shadow: 0 3px 12px #253c6026;
-  font-size: 22px;
+  font-size: 16.5px;
   line-height: 1;
+}
+#celebrate > span {
+  opacity: 0.8;
 }
 @media (max-width: 520px) {
   #celebrate {
@@ -269,7 +272,7 @@ button:disabled {
     bottom: max(4px, env(safe-area-inset-bottom));
     width: 36px;
     height: 36px;
-    font-size: 20px;
+    font-size: 15px;
   }
 }
 :focus-visible {
@@ -1654,7 +1657,7 @@ body:has(.stats) nav .glider {
 </div></article></section></main>
 <div id="missing-h" class="missing-tooltip" role="tooltip" hidden>Число строк, где фактические часы («Факт») не заполнены или указаны не числом. Ноль считается заполненным значением.</div>
 <div id="missing-m" class="missing-tooltip" role="tooltip" hidden>Число строк, где фактический доход («Итого факт, руб») не заполнен или указан не числом. Ноль считается заполненным значением.</div>
-<button id="celebrate" type="button" aria-label="Запустить конфетти" title="Запустить конфетти">🎉</button>
+<button id="celebrate" type="button" aria-label="Запустить конфетти" title="Запустить конфетти"><span aria-hidden="true">🎉</span></button>
 <script>/*
 ISC License
 
@@ -3527,7 +3530,7 @@ function celebrate(event) {
   const options = {
     spread: 60,
     startVelocity: Math.min(95, Math.max(50, root.clientHeight / 10)),
-    particleCount: 100,
+    particleCount: 200,
     gravity: 1.15,
     ticks: 150,
     zIndex: 21,

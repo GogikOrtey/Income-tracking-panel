@@ -258,8 +258,11 @@ button:disabled {
   border: 1px solid #e3e8f0;
   border-radius: 50%;
   box-shadow: 0 3px 12px #253c6026;
-  font-size: 22px;
+  font-size: 16.5px;
   line-height: 1;
+}
+#celebrate > span {
+  opacity: 0.8;
 }
 @media (max-width: 520px) {
   #celebrate {
@@ -267,7 +270,7 @@ button:disabled {
     bottom: max(4px, env(safe-area-inset-bottom));
     width: 36px;
     height: 36px;
-    font-size: 20px;
+    font-size: 15px;
   }
 }
 :focus-visible {
