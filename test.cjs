@@ -97,10 +97,15 @@ async function checkDetails(p) {
     const table = scroller.querySelector("table");
     const heading = table.tHead.rows[0].cells;
     scroller.scrollTop = scroller.scrollHeight;
+    const word = document.createRange();
+    word.selectNodeContents(heading[5]);
+    word.setStart(heading[5].firstChild, heading[5].textContent.lastIndexOf(" ") + 1);
     return {
       columns: [1, 2, 4, 5, 6, 7, 8, 9].map((i) => heading[i].getBoundingClientRect().width),
       rightSpace:
         scroller.clientWidth - Math.round(table.getBoundingClientRect().width),
+      horizontalOverflow: scroller.scrollWidth - scroller.clientWidth,
+      contractHeaderWordLines: word.getClientRects().length,
       blur: getComputedStyle(table.tFoot).backdropFilter,
       background: getComputedStyle(table.tFoot.rows[0].cells[0])
         .backgroundColor,
@@ -114,8 +119,10 @@ async function checkDetails(p) {
     };
   });
   assert.deepEqual(layout, {
-    columns: [125, 115, 75, 71, 56, 66, 78, 78],
-    rightSpace: 15,
+    columns: [125, 115, 75, 84, 56, 66, 78, 78],
+    rightSpace: 0,
+    horizontalOverflow: 0,
+    contractHeaderWordLines: 1,
     blur: "blur(2px)",
     background: "rgba(177, 231, 194, 0.4)",
     corners: ["6px 0px 0px 6px", "0px 6px 6px 0px"],
@@ -296,6 +303,8 @@ async function checkMonthPreviews(p) {
     return { color, fontWeight };
   })));
   assert.equal(new Set([label.color, positive.color, zero.color]).size, 3);
+  assert.equal(positive.color, "rgb(0, 0, 0)");
+  assert.equal(await december.evaluate((button) => getComputedStyle(button).color), "rgb(24, 94, 201)");
   assert.ok(Number(positive.fontWeight) > Number(zero.fontWeight));
   assert.equal(await preview.isVisible(), true);
   await personOpacity("1");
