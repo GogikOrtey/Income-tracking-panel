@@ -113,9 +113,6 @@ h3 {
   inset: -6px 0;
 }
 [aria-describedby^="missing-"] {
-  cursor: help;
-}
-main:not(.stats) .cards [aria-describedby^="missing-"] {
   cursor: default;
 }
 .data-status:hover #updated,
@@ -1369,7 +1366,7 @@ button:active:not(:disabled) {
 #refresh.spinning svg {
   animation: spin 800ms cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
-.cards > div {
+.cards > .stats-only {
   transition:
     transform 300ms var(--ease-out),
     box-shadow 300ms var(--ease-out);
@@ -1409,7 +1406,7 @@ td {
   #next-month:hover:not(:disabled) svg {
     transform: translateX(2px);
   }
-  .cards > div:hover {
+  .cards > .stats-only:hover {
     transform: translateY(-3px);
     box-shadow: 0 10px 24px #2337551a;
   }
@@ -2268,12 +2265,12 @@ function render() {
   setValue(get("staff-count"), formatNumber(groups.length, 0));
   for (const key of ["h", "m"]) {
     const { value, miss } = total(list, key);
-    setValue(
-      get(key === "h" ? "hours" : "income"),
-      value === null && key === "h" && list.length
-        ? "Часы не заполнены"
-        : format(value, key),
-    );
+    if (key === "h") {
+      get("hours").textContent =
+        value === null && list.length ? "Часы не заполнены" : format(value, key);
+    } else {
+      setValue(get("income"), format(value, key));
+    }
     const note = get(key + "n");
     note.textContent = miss
       ? (stats ? "Пропусков " : "Пропущено значений — ") + formatNumber(miss, 0)

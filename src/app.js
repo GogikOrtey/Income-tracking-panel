@@ -681,12 +681,12 @@ function render() {
   setValue(get("staff-count"), formatNumber(groups.length, 0));
   for (const key of ["h", "m"]) {
     const { value, miss } = total(list, key);
-    setValue(
-      get(key === "h" ? "hours" : "income"),
-      value === null && key === "h" && list.length
-        ? "Часы не заполнены"
-        : format(value, key),
-    );
+    if (key === "h") {
+      get("hours").textContent =
+        value === null && list.length ? "Часы не заполнены" : format(value, key);
+    } else {
+      setValue(get("income"), format(value, key));
+    }
     const note = get(key + "n");
     note.textContent = miss
       ? (stats ? "Пропусков " : "Пропущено значений — ") + formatNumber(miss, 0)
