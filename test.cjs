@@ -1,4 +1,4 @@
-// Проверяет начисления, сводки месяцев, интерактивную статистику, анимации, конфетти, загрузку и прокрутку в Chromium и Firefox. Перед замерами геометрии ждёт окончания анимаций.
+// Проверяет начисления, сводки месяцев, интерактивную статистику, масштаб, анимации, конфетти, загрузку и прокрутку в Chromium и Firefox. Перед замерами геометрии ждёт окончания анимаций.
 global.Papa = require("papaparse");
 const assert = require("node:assert/strict"),
   pw = require("playwright"),
@@ -516,6 +516,45 @@ const fullCsv = Papa.unparse([
     row("Сотрудник " + (i + 1), "1", "100"),
   ),
 ]);
+// Проверяет, что при 90% шапка меньше и в обоих представлениях помещается больше строк.
+async function checkScaleLayout(p) {
+  const scale = p.getByRole("group", { name: "Масштаб страницы" });
+  for (const width of [1280, 360]) {
+    await p.setViewportSize({ width, height: width === 1280 ? 1000 : 720 });
+    for (const hash of ["", "#stats"]) {
+      await p.click('a[href="' + hash + '"]');
+      await p.waitForSelector('a[href="' + hash + '"][aria-current="page"]');
+      await settle(p);
+      const measurements = [];
+      for (const value of ["100%", "90%"]) {
+        await scale.getByRole("button", { name: value, exact: true }).click();
+        measurements.push(await p.evaluate(() => {
+          const box = document.querySelector(".scroll");
+          box.scrollTop = 0;
+          const table = box.querySelector("table");
+          const top = table.tHead.getBoundingClientRect().bottom;
+          const bottom = table.tFoot.getBoundingClientRect().top;
+          return {
+            headerHeight: document.querySelector("header").getBoundingClientRect().height,
+            bodyHeight: document.body.getBoundingClientRect().height,
+            viewportHeight: innerHeight,
+            fits: document.documentElement.scrollWidth <= innerWidth,
+            rows: [...table.tBodies[0].rows].filter((row) => {
+              const rect = row.getBoundingClientRect();
+              return rect.top >= top - 1 && rect.bottom <= bottom + 1;
+            }).length,
+          };
+        }));
+      }
+      const [normal, compact] = measurements;
+      assert.ok(compact.headerHeight < normal.headerHeight);
+      assert.ok(compact.rows > normal.rows, JSON.stringify({ width, hash, normal, compact }));
+      assert.ok(Math.abs(compact.bodyHeight - compact.viewportHeight) <= 1);
+      assert.ok(compact.fits);
+    }
+  }
+  await scale.getByRole("button", { name: "100%", exact: true }).click();
+}
 // Сверяет типографику вкладок, прокрутку и доступность мобильной навигации с подсказкой.
 async function checkLayout(p) {
   const frame = p.locator(".table-frame");
@@ -653,6 +692,15 @@ async function check(engine, live) {
         );
         console.log(engine, url, expected.rows.length, "совпало");
       } else {
+        const scale = p.getByRole("group", { name: "Масштаб страницы" });
+        const compact = scale.getByRole("button", { name: "90%", exact: true });
+        const normal = scale.getByRole("button", { name: "100%", exact: true });
+        assert.equal(await compact.getAttribute("aria-pressed"), "true");
+        assert.equal(await p.locator("body").evaluate((body) => getComputedStyle(body).zoom), "0.9");
+        await normal.click();
+        assert.equal(await p.evaluate(() => localStorage.getItem("income-page-scale")), "100");
+        assert.equal(await normal.getAttribute("aria-pressed"), "true");
+        assert.equal(await p.locator("body").evaluate((body) => getComputedStyle(body).zoom), "1");
         await p
           .locator("#months button")
           .filter({ hasText: /дек.*2026/i })
@@ -670,6 +718,8 @@ async function check(engine, live) {
         await checkMonthPreviews(p);
         await p.reload();
         await p.waitForSelector("#status.ok");
+        assert.equal(await normal.getAttribute("aria-pressed"), "true");
+        assert.equal(await p.locator("body").evaluate((body) => getComputedStyle(body).zoom), "1");
         assert.match(await p.innerText("#title"), /^Алексей — декабрь 2026/);
         const before = count;
         await p.clock.fastForward(61000);
@@ -703,6 +753,7 @@ async function check(engine, live) {
         full = true;
         await p.click("#refresh");
         await p.waitForSelector("tbody tr:nth-child(60)");
+        await checkScaleLayout(p);
         await checkLayout(p);
       }
       await p.close();

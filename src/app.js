@@ -1,8 +1,9 @@
-// Управляет фильтрами, итогами, диаграммой, прокруткой, подсказками и меню настроек. Для file:// получает снимок данных через страницу сервиса на HTTPS.
+// Управляет фильтрами, итогами, диаграммой, прокруткой, подсказками и настройками масштаба и анимаций. Для file:// получает снимок данных через страницу сервиса на HTTPS.
 // После перерисовки Web Animations API запускает текущие или прежние переходы по настройке браузера. Кнопка в углу запускает canvas-confetti с учётом системного уменьшения движения.
 const site = "https://truebot.pro/workspace/income/";
 const storageKey = "income-filters";
 const animationKey = "income-animations";
+const scaleKey = "income-page-scale";
 const personColors = new Map([
   ["алексей", "#6ed293"],
   ["георгий", "#5aa7fc"],
@@ -26,7 +27,7 @@ const motion = matchMedia("(prefers-reduced-motion: no-preference)");
 const root = document.documentElement;
 const fireConfetti = window.confetti.create(null, { resize: true });
 const cardValues = [...document.querySelectorAll(".cards strong")];
-let classicMotion = false, scrollTransition = 0, manualRefresh;
+let classicMotion = false, scrollTransition = 0, manualRefresh, pageScale = 0.9;
 const easeOut = "cubic-bezier(.22, 1, .36, 1)",
   spring = "cubic-bezier(.34, 1.45, .64, 1)";
 try {
@@ -136,7 +137,7 @@ function flip(nodes, from) {
   for (const node of nodes) {
     const top = from.get(node.dataset.key);
     if (top === undefined) continue;
-    const dy = top - node.getBoundingClientRect().top;
+    const dy = (top - node.getBoundingClientRect().top) / pageScale;
     if (Math.abs(dy) >= 1)
       play(node, [{ transform: "translateY(" + dy + "px)" }, { transform: "none" }], {
         duration: 620,
@@ -313,13 +314,13 @@ function showMissingTooltip(event) {
   missingTooltip = get(anchor.getAttribute("aria-describedby"));
   missingTooltip.hidden = false;
   const bounds = anchor.getBoundingClientRect();
-  const width = missingTooltip.offsetWidth;
-  const height = missingTooltip.offsetHeight;
+  const width = missingTooltip.offsetWidth * pageScale;
+  const height = missingTooltip.offsetHeight * pageScale;
   const left = Math.min(innerWidth - width - 8, Math.max(8, (bounds.left + bounds.right - width) / 2));
   const below = bounds.bottom + 6;
   const top = below + height <= innerHeight - 8 ? below : Math.max(8, bounds.top - height - 6);
-  missingTooltip.style.left = left + "px";
-  missingTooltip.style.top = top + "px";
+  missingTooltip.style.left = left / pageScale + "px";
+  missingTooltip.style.top = top / pageScale + "px";
 }
 // Позволяет перевести курсор со счётчика на пояснение и закрыть его после ухода.
 function leaveMissingTooltip(event) {
@@ -421,11 +422,11 @@ function showChoice(box, button, center, smooth = false) {
   const active = button.getBoundingClientRect(),
     track = box.getBoundingClientRect();
   let left = 0;
-  if (center) left = active.left - track.left - (box.clientWidth - active.width) / 2;
+  if (center) left = active.left - track.left - (box.clientWidth * pageScale - active.width) / 2;
   else if (active.left < track.left || active.right > track.right)
     left = active.left - track.left - 10;
   if (Math.abs(left) >= 1)
-    box.scrollBy({ left, behavior: smooth && motion.matches && !classicMotion ? "smooth" : "instant" });
+    box.scrollBy({ left: left / pageScale, behavior: smooth && motion.matches && !classicMotion ? "smooth" : "instant" });
 }
 // Возвращает выбранный месяц в центр календаря после изменения ширины окна.
 function resizeMonths() {
@@ -641,7 +642,7 @@ function scrollRows(event) {
       ? 16
       : event.deltaMode === 2
         ? scroll.clientHeight
-        : 1;
+        : 1 / pageScale;
   event.preventDefault();
   scroll.scrollTop += event.deltaY * unit;
 }
@@ -663,7 +664,7 @@ function swipeRows(event) {
     tableSwipe.axis = dx < Math.abs(dy) ? "y" : "x";
   if (tableSwipe.axis !== "y") return;
   event.preventDefault();
-  scroll.scrollTop += dy;
+  scroll.scrollTop += dy / pageScale;
   tableSwipe.y = clientY;
 }
 // Применяет фильтры к последнему снимку и скрывает полосы прокрутки на время анимаций.
@@ -874,6 +875,41 @@ function applyMotionMode() {
   get("refresh").classList.toggle("spinning", busy && !classicMotion && motion.matches);
   get("celebrate").disabled = !motion.matches;
 }
+// Восстанавливает масштаб, связывает кнопки с localStorage и обновляет геометрию обеих вкладок.
+function bindPageScale() {
+  const buttons = document.querySelectorAll(".page-scale button");
+  // Применяет сохранённый или выбранный режим и обновляет элементы, зависящие от размеров окна.
+  function applyScale(value) {
+    const scale = value === "100" ? "100" : "90";
+    pageScale = Number(scale) / 100;
+    root.dataset.pageScale = scale;
+    for (const button of buttons)
+      button.setAttribute("aria-pressed", String(button.dataset.scale === scale));
+    hideMissingTooltip();
+    resizeMonths();
+    resizeGliders();
+    scrollEdges();
+  }
+  let savedScale;
+  try {
+    savedScale = localStorage.getItem(scaleKey);
+  } catch {}
+  applyScale(savedScale);
+  for (const button of buttons) {
+    // Сохраняет выбор и применяет его даже при недоступном хранилище.
+    button.onclick = () => {
+      applyScale(button.dataset.scale);
+      try {
+        localStorage.setItem(scaleKey, button.dataset.scale);
+      } catch {}
+    };
+  }
+  // Подхватывает смену масштаба в другом окне или вкладке того же сайта.
+  window.addEventListener("storage", (event) => {
+    if (event.storageArea === localStorage && (event.key === scaleKey || event.key === null))
+      applyScale(event.newValue);
+  });
+}
 // Связывает настройки с режимом анимаций и закрывает меню повторным нажатием, кликом снаружи или Escape.
 function bindSettings() {
   const toggle = get("settings-toggle");
@@ -945,6 +981,7 @@ if (location.hash === "#source" && parent !== window) {
     .then((data) => parent.postMessage(data, "*"))
     .catch(() => parent.postMessage(null, "*"));
 } else {
+  bindPageScale();
   bindSettings();
   get("celebrate").addEventListener("click", celebrate);
   // Учитывает системное уменьшение движения, в том числе при смене настройки в открытой вкладке.
