@@ -1,10 +1,10 @@
-// Управляет фильтрами, начислениями, диаграммой статистики и прокруткой таблиц. Для file:// получает данные через страницу сервиса на HTTPS.
+// Управляет фильтрами, итогами начислений, диаграммой, прокруткой и статусом снимка. Для file:// получает данные через страницу сервиса на HTTPS.
 const site = "https://truebot.pro/workspace/income/";
 const storageKey = "income-filters";
 const personColors = new Map([
-  ["алексей", "#20824e"],
-  ["георгий", "#2875dc"],
-  ["иван", "#c48d09"],
+  ["алексей", "#6ed293"],
+  ["георгий", "#5aa7fc"],
+  ["иван", "#fdb358"],
 ]);
 const scroll = document.querySelector(".scroll"),
   tableFrame = scroll.parentElement,
@@ -173,7 +173,7 @@ function statistics(groups, list) {
     stops = [];
   for (const [i, { group, value }] of ranked.entries()) {
     const share = valid && value !== null ? (100 * value) / sum : null;
-    const percent = share === null ? "—" : formatNumber(share, 1) + "%";
+    const percent = share === null ? "—" : formatNumber(share, 0) + "%";
     const name = group[0].person;
     const color =
       personColors.get(name.toLowerCase()) ??
@@ -247,11 +247,13 @@ function renderMonths(months, stats) {
     };
   }
 }
-// Выводит суммы по колонкам и выделяет закреплённый итог всей команды.
+// Выводит суммы по колонкам и среднюю ставку по заполненным строкам.
 function detailTotals(list, part, team = false) {
   const amounts = amountFields.map(([key, kind]) => {
     if (key === "m") return summary(list, key);
-    const { value } = total(list, key);
+    const { value, miss } = total(list, key);
+    if (key === "rate")
+      return format(value === null ? null : value / (list.length - miss), kind);
     return key === "h" && value === null ? "" : format(value, kind);
   });
   const label = team ? "Итого общий" : "Итого";
@@ -350,11 +352,6 @@ function swipeRows(event) {
 function render() {
   const stats = location.hash === "#stats";
   document.querySelector("main").className = stats ? "stats" : "";
-  const refreshSlot = document.querySelector(
-    stats ? ".header-actions" : "footer",
-  );
-  const button = get("refresh");
-  if (button.parentElement !== refreshSlot) refreshSlot.append(button);
   for (const a of document.querySelectorAll("nav a")) {
     const active = (a.hash === "#stats") === stats;
     a.classList.toggle("active", active);
@@ -464,11 +461,12 @@ function localDownload() {
     document.body.append(frame);
   });
 }
-// Отмечает сбой сервера даже при успешной загрузке устаревшего снимка.
+// Показывает состояние снимка и время обновления в подсказке под статусом.
 function statusView() {
   const stale = snapshot && Date.now() - snapshot.time > 150000;
-  get("status").className = snapshot && !failure && !stale ? "ok" : "";
-  get("status").textContent =
+  const status = get("status"), updated = get("updated");
+  status.className = snapshot && !failure && !stale ? "ok" : "";
+  status.textContent =
     failure || stale
       ? snapshot
         ? "Данные устарели"
@@ -481,10 +479,12 @@ function statusView() {
     (stale
       ? "Источник давно не обновлялся. Показаны последние доступные данные."
       : "");
-  if (snapshot)
-    get("updated").textContent =
+  if (snapshot) {
+    status.tabIndex = 0;
+    updated.textContent =
       "Последнее обновление " + new Date(snapshot.time).toLocaleString("ru-RU");
-  get("status").title = get("updated").textContent || get("status").textContent;
+    updated.hidden = false;
+  }
 }
 // Обновляет состояние атомарно и сохраняет последний успешный ответ при ошибках.
 async function refresh() {

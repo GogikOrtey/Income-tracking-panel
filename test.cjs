@@ -21,7 +21,7 @@ const header = [
   "Комментарий",
 ];
 // Создаёт начисление с планом, ставкой и многострочным комментарием.
-function row(person, h, m, month = "2026-12") {
+function row(person, h, m, month = "2026-12", rate = "1,200") {
   return [
     month,
     "",
@@ -31,7 +31,7 @@ function row(person, h, m, month = "2026-12") {
     "2,5",
     "3",
     h,
-    "1,200",
+    rate,
     "2 500,50",
     m,
     'тест, "строка"\nещё',
@@ -40,12 +40,12 @@ function row(person, h, m, month = "2026-12") {
 const csv = Papa.unparse([
   header,
   row("Алексей", "1,5", "1 200,50"),
-  row("Алексей", "2", "800"),
-  row("Георгий", "1", "500"),
-  row("Иван", "", "0", "2027-01"),
-  row("Георгий", "10", "0", "2027-01"),
+  row("Алексей", "2", "800", "2026-12", "1,201"),
+  row("Георгий", "1", "500", "2026-12", ""),
+  row("Иван", "", "0", "2027-01", ""),
+  row("Георгий", "10", "0", "2027-01", "0"),
 ]);
-// Проверяет суммы по колонкам, ширину столбцов, цветовые метки и факт с пропусками.
+// Проверяет итоги, цветовые метки, размеры таблицы, общий заголовок и подсказку статуса.
 async function checkDetails(p) {
   assert.equal(
     await p.innerText("#income-label"),
@@ -53,9 +53,9 @@ async function checkDetails(p) {
   );
   assert.equal(await p.locator("#people button:first-child + hr").count(), 1);
   const expectedColors = new Map([
-    ["Алексей", "#20824e"],
-    ["Георгий", "#2875dc"],
-    ["Иван", "#c48d09"],
+    ["Алексей", "#6ed293"],
+    ["Георгий", "#5aa7fc"],
+    ["Иван", "#fdb358"],
   ]);
   for (const [name, color] of expectedColors) {
     const dot = p
@@ -70,6 +70,15 @@ async function checkDetails(p) {
   }
   const badge = p.locator("tbody td:nth-child(4) .person-badge").first();
   assert.equal(await badge.innerText(), "Алексей");
+  assert.ok(
+    await badge.evaluate((span) =>
+      Math.abs(
+        span.getBoundingClientRect().height / 2 -
+          parseFloat(getComputedStyle(span).borderTopLeftRadius) -
+          4,
+      ) < 1,
+    ),
+  );
   assert.equal(
     await badge.evaluate((span) => {
       const text = document.createRange();
@@ -116,23 +125,56 @@ async function checkDetails(p) {
     await p.locator("tbody td:nth-child(10)").first().innerText(),
     /^2\s500,5 ₽$/,
   );
-  assert.equal(await p.locator("footer #updated + #refresh").count(), 1);
+  assert.equal(await p.locator(".header-actions #refresh").count(), 1);
+  assert.equal(await p.locator("aside #updated").count(), 0);
+  assert.ok(
+    await p.evaluate(() => {
+      const url = document.querySelector('link[rel="icon"]').href;
+      const icon = new DOMParser().parseFromString(
+        decodeURIComponent(url.slice(url.indexOf(",") + 1)),
+        "image/svg+xml",
+      ).documentElement;
+      return (
+        url.startsWith("data:image/svg+xml,") &&
+        icon.querySelector("g").isEqualNode(document.querySelector("h1 svg g"))
+      );
+    }),
+  );
+  const status = p.locator("#status"),
+    tooltip = p.locator("#updated");
+  assert.equal(await status.getAttribute("title"), null);
+  assert.equal(await tooltip.isVisible(), false);
+  await status.hover();
+  await tooltip.waitFor();
+  assert.match(await tooltip.innerText(), /^Последнее обновление \d/);
+  const statusBounds = await status.boundingBox();
+  assert.ok((await tooltip.boundingBox()).y >= statusBounds.y + statusBounds.height - 1);
+  await p.locator("h1").hover();
+  await tooltip.waitFor({ state: "hidden" });
+  await status.focus();
+  await tooltip.waitFor();
   const totals = (await p.locator("tfoot td").allTextContents()).slice(5, 11);
   assert.deepEqual(
     totals.map((text) => text.replace(/\s/g, "")),
-    ["7,5ч", "9ч", "4,5ч", "3600₽", "7501,5₽", "2500,5₽"],
+    ["7,5ч", "9ч", "4,5ч", "1200,5₽", "7501,5₽", "2500,5₽"],
   );
   assert.equal(
     await p.locator("tbody .sum td:nth-child(8)").first().innerText(),
     "3,5 ч",
+  );
+  assert.match(
+    await p.locator("tbody .sum td:nth-child(9)").first().innerText(),
+    /^1\s200,5 ₽$/,
   );
   await p
     .locator("#months button")
     .filter({ hasText: /янв.*2027/i })
     .click();
   assert.equal(await p.locator("tfoot td:nth-child(8)").innerText(), "10 ч");
+  assert.equal(await p.locator("tfoot td:nth-child(9)").innerText(), "0 ₽");
   await p.getByRole("button", { name: "Иван", exact: true }).click();
   assert.equal(await p.locator("tfoot td:nth-child(8)").innerText(), "");
+  assert.equal(await p.locator("tfoot td:nth-child(9)").innerText(), "—");
   await p.getByRole("button", { name: "Все сотрудники", exact: true }).click();
   await p
     .locator("#months button")
@@ -152,6 +194,13 @@ async function checkStatistics(p) {
   );
   assert.equal(await p.locator(".header-actions #refresh").count(), 1);
   assert.equal(await p.locator("#ring-labels span").count(), 2);
+  const shares = ["80%", "20%"];
+  assert.deepEqual(await p.locator("#ring-labels span").allTextContents(), shares);
+  assert.deepEqual(
+    await p.locator("#legend .legend-share").allTextContents(),
+    shares.map((share) => "(" + share + ")"),
+  );
+  assert.deepEqual(await p.locator("tbody td:last-child").allTextContents(), shares);
   const firstColor = await p
     .locator("tbody .person-dot")
     .first()
@@ -165,6 +214,10 @@ async function checkStatistics(p) {
   );
   await p.click("#byH");
   assert.equal(await p.innerText("#ring-total"), "4,5 ч");
+  assert.deepEqual(await p.locator("#ring-labels span").allTextContents(), [
+    "78%",
+    "22%",
+  ]);
   assert.match(await p.innerText("#chart-title"), /Распределение часов/);
   await p.click("#byM");
   await p.click("#next-month");
@@ -184,7 +237,7 @@ const fullCsv = Papa.unparse([
     row("Сотрудник " + (i + 1), "1", "100"),
   ),
 ]);
-// Сверяет типографику двух вкладок и проверяет прокрутку, закреплённые итоги и края.
+// Сверяет типографику вкладок, прокрутку и доступность мобильной навигации с подсказкой.
 async function checkLayout(p) {
   const frame = p.locator(".table-frame");
   const typography = new Map();
@@ -249,6 +302,14 @@ async function checkLayout(p) {
       );
     }
   }
+  await p.locator("#status").hover();
+  const tooltip = p.locator("#updated");
+  await tooltip.waitFor();
+  const navBounds = await p.locator("nav").boundingBox();
+  assert.ok((await tooltip.boundingBox()).y >= navBounds.y + navBounds.height);
+  const detailsTab = p.locator('a[href="#details"]');
+  await detailsTab.click();
+  await p.waitForSelector('a[href="#details"][aria-current="page"]');
 }
 // Проверяет браузер на локальном файле и в режиме HTTPS.
 async function check(engine, live) {

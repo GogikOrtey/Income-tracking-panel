@@ -1,4 +1,4 @@
-// Собирает локальный и серверный варианты из одного шаблона без внешних зависимостей браузера.
+// Собирает автономный HTML из шаблона, стилей, скриптов и общей иконки шапки и фавиконки.
 const fs = require("node:fs");
 // Читает исходники сборки как UTF-8.
 function read(file) {
@@ -11,9 +11,14 @@ const code = [
 ]
   .map(read)
   .join(";\n");
+const brand = read("src/brand.svg");
 fs.writeFileSync(
   "index.html",
   read("src/page.html")
+    .replace("<!--BRAND-->", () => brand)
+    .replace("<!--FAVICON-->", () =>
+      `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(brand)}">`,
+    )
     .replace("/*STYLE*/", () => read("src/style.css"))
     .replace("/*CODE*/", () => code),
 );

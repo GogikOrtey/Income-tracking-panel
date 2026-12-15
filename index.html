@@ -1,6 +1,6 @@
 <!doctype html>
-<!-- Шаблон начислений и статистики команды. Обе вкладки используют фильтр месяца и общую таблицу, а сборка встраивает стили и код в один файл. -->
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Доходы команды</title><style>/* Компоновка начислений и статистики, фильтр месяца, диаграмма и прокручиваемые таблицы. app.js включает размытие краёв таблицы. */
+<!-- Шаблон начислений и статистики команды с общей шапкой, фильтром месяца и таблицей. Сборка встраивает стили, иконку и код в HTML. -->
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Доходы команды</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3C!--%20%D0%98%D0%BA%D0%BE%D0%BD%D0%BA%D0%B0%20%D0%BF%D0%B0%D0%BD%D0%B5%D0%BB%D0%B8%20%D0%B4%D0%BE%D1%85%D0%BE%D0%B4%D0%BE%D0%B2.%20%D0%A1%D0%B1%D0%BE%D1%80%D0%BA%D0%B0%20%D0%B2%D1%81%D1%82%D0%B0%D0%B2%D0%BB%D1%8F%D0%B5%D1%82%20%D0%B5%D1%91%20%D0%B2%20%D1%88%D0%B0%D0%BF%D0%BA%D1%83%20%D0%B8%20%D1%84%D0%B0%D0%B2%D0%B8%D0%BA%D0%BE%D0%BD%D0%BA%D1%83.%20--%3E%0A%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20class%3D%22brand%22%20width%3D%2235%22%20height%3D%2235%22%20viewBox%3D%220%200%2040%2040%22%20aria-hidden%3D%22true%22%3E%0A%20%20%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2210%22%20fill%3D%22%23e1edfc%22%2F%3E%0A%20%20%3Cg%20fill%3D%22%232784ef%22%3E%0A%20%20%20%20%3Crect%20x%3D%229%22%20y%3D%2215%22%20width%3D%226%22%20height%3D%2217%22%20rx%3D%221.5%22%2F%3E%0A%20%20%20%20%3Crect%20x%3D%2217%22%20y%3D%2220%22%20width%3D%226%22%20height%3D%2212%22%20rx%3D%221.5%22%2F%3E%0A%20%20%20%20%3Crect%20x%3D%2225%22%20y%3D%2210%22%20width%3D%226%22%20height%3D%2222%22%20rx%3D%221.5%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E%0A"><style>/* Компоновка начислений и статистики, общая шапка с подсказкой статуса, диаграмма и таблицы. app.js включает размытие краёв таблицы. */
 * {
   box-sizing: border-box;
 }
@@ -19,7 +19,6 @@ body {
 header,
 h1,
 nav,
-footer,
 #months,
 .cards {
   display: flex;
@@ -49,7 +48,13 @@ h3 {
   align-items: center;
   gap: 16px;
 }
+.data-status {
+  position: relative;
+}
 #status {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
   color: #93601e;
   font-size: 14px;
 }
@@ -64,6 +69,30 @@ h3 {
   background: currentColor;
   border-radius: 50%;
   margin-right: 8px;
+}
+#updated {
+  position: absolute;
+  z-index: 10;
+  top: 100%;
+  right: 0;
+  width: max-content;
+  max-width: min(250px, 70vw);
+  padding: 8px 10px;
+  border: 1px solid #e0e7f1;
+  border-radius: 8px;
+  background: #fbfcfe;
+  box-shadow: 0 4px 16px #253c6026;
+  color: #30425f;
+  font-size: 13px;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 140ms, visibility 140ms;
+}
+.data-status:hover #updated,
+.data-status:focus-within #updated {
+  visibility: visible;
+  opacity: 1;
 }
 main {
   display: grid;
@@ -156,7 +185,7 @@ button:disabled {
   --person-color: #68778c;
   display: inline-block;
   padding: 2px 9px;
-  border-radius: 999px;
+  border-radius: calc((1lh + 4px) / 2 - 4px);
   background: color-mix(in srgb, var(--person-color) 20%, white);
 }
 #months {
@@ -372,26 +401,7 @@ main:not(.stats) tfoot td:first-child {
   position: sticky;
   left: 0;
 }
-footer {
-  margin-top: auto;
-  gap: 8px;
-  color: #66758b;
-  font-size: 12px;
-}
-footer button {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  color: #65748b;
-  background: transparent;
-}
-footer #refresh span,
 .stat-icon,
-.stats-brand,
-body:has(.stats) .details-brand,
 main:not(.stats) .stats-only,
 main:not(.stats) .month-step {
   display: none;
@@ -404,10 +414,8 @@ body:has(.stats) header {
   background: #f7f9fc;
   box-shadow: 0 3px 14px #253c6010;
 }
-body:has(.stats) .stats-brand {
-  display: block;
-  width: 35px;
-  height: 35px;
+.brand {
+  flex: none;
 }
 .header-actions #refresh {
   height: 35px;
@@ -417,7 +425,7 @@ body:has(.stats) .stats-brand {
   width: 20px;
   height: 20px;
 }
-body:has(.stats) #status.ok::before {
+#status.ok::before {
   background: #48c77b;
 }
 body:has(.stats) nav a {
@@ -724,7 +732,7 @@ body:has(.stats) nav a.active {
 }
 @media (max-width: 850px) {
   main {
-    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
     gap: 8px;
     padding: 14px;
   }
@@ -739,6 +747,7 @@ body:has(.stats) nav a.active {
     grid-row: 1;
   }
   header {
+    position: relative;
     flex-wrap: wrap;
     gap: 8px;
     padding: 12px;
@@ -777,6 +786,12 @@ body:has(.stats) nav a.active {
   }
   #status {
     font-size: 12px;
+  }
+  .data-status {
+    position: static;
+  }
+  #updated {
+    right: 12px;
   }
 }
 @media (max-width: 520px) {
@@ -831,11 +846,7 @@ body:has(.stats) nav a.active {
   }
 }
 @media (max-width: 520px) {
-  body:has(.stats) .stats-brand {
-    width: 28px;
-    height: 28px;
-  }
-  body:has(.stats) .header-actions {
+  .header-actions {
     gap: 4px;
   }
   .header-actions #refresh {
@@ -934,9 +945,17 @@ body:has(.stats) nav a.active {
   }
 }
 </style></head>
-<body><header><h1><svg class="details-brand" width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#2875ec"/><path d="M9 26v-6m6 6V16m6 10v-7m6 7V12M8 15l7-6 6 4 6-6" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="stats-brand" width="56" height="56" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#e1edfc"/><g fill="#2784ef"><rect x="9" y="15" width="6" height="17" rx="1.5"/><rect x="17" y="20" width="6" height="12" rx="1.5"/><rect x="25" y="10" width="6" height="22" rx="1.5"/></g></svg>Доходы команды</h1><nav aria-label="Вкладки"><a href="#details">По сотрудникам</a><a href="#stats">Общая статистика</a></nav><div class="header-actions"><span id="status" role="status">Загрузка…</span></div></header>
-<main><aside><div id="staff"><h3>Сотрудники</h3><div id="people"></div></div>
-<footer><span id="updated"></span><button id="refresh" aria-label="Обновить данные" title="Обновить данные"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M5.2 9a7.5 7.5 0 0 1 12.2-3L20 10M4 14l2.6 4A7.5 7.5 0 0 0 18.8 15"/></svg><span>Обновить</span></button></footer></aside>
+<body><header><h1><!-- Иконка панели доходов. Сборка вставляет её в шапку и фавиконку. -->
+<svg xmlns="http://www.w3.org/2000/svg" class="brand" width="35" height="35" viewBox="0 0 40 40" aria-hidden="true">
+  <rect width="40" height="40" rx="10" fill="#e1edfc"/>
+  <g fill="#2784ef">
+    <rect x="9" y="15" width="6" height="17" rx="1.5"/>
+    <rect x="17" y="20" width="6" height="12" rx="1.5"/>
+    <rect x="25" y="10" width="6" height="22" rx="1.5"/>
+  </g>
+</svg>
+Доходы команды</h1><nav aria-label="Вкладки"><a href="#details">По сотрудникам</a><a href="#stats">Общая статистика</a></nav><div class="header-actions"><div class="data-status"><span id="status" role="status" aria-describedby="updated">Загрузка…</span><div id="updated" role="tooltip" hidden></div></div><button id="refresh" aria-label="Обновить данные" title="Обновить данные"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M5.2 9a7.5 7.5 0 0 1 12.2-3L20 10M4 14l2.6 4A7.5 7.5 0 0 0 18.8 15"/></svg><span>Обновить</span></button></div></header>
+<main><aside><div id="staff"><h3>Сотрудники</h3><div id="people"></div></div></aside>
 <section><div class="month-bar"><button id="previous-month" class="month-step" aria-label="Предыдущий месяц" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="months" aria-label="Месяц"></div><button id="next-month" class="month-step" aria-label="Следующий месяц" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><article><h2 id="title"></h2>
 <div class="cards">
 <div><svg class="stat-icon" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="M24 13v12l8 4"/></svg><span id="hours-label">Отработано часов</span><strong id="hours">—</strong><small id="hn"></small></div>
@@ -1055,13 +1074,13 @@ function total(rows, key) {
 }
 if (typeof module !== "undefined") module.exports = { decode, total, numeric };
 ;
-// Управляет фильтрами, начислениями, диаграммой статистики и прокруткой таблиц. Для file:// получает данные через страницу сервиса на HTTPS.
+// Управляет фильтрами, итогами начислений, диаграммой, прокруткой и статусом снимка. Для file:// получает данные через страницу сервиса на HTTPS.
 const site = "https://truebot.pro/workspace/income/";
 const storageKey = "income-filters";
 const personColors = new Map([
-  ["алексей", "#20824e"],
-  ["георгий", "#2875dc"],
-  ["иван", "#c48d09"],
+  ["алексей", "#6ed293"],
+  ["георгий", "#5aa7fc"],
+  ["иван", "#fdb358"],
 ]);
 const scroll = document.querySelector(".scroll"),
   tableFrame = scroll.parentElement,
@@ -1230,7 +1249,7 @@ function statistics(groups, list) {
     stops = [];
   for (const [i, { group, value }] of ranked.entries()) {
     const share = valid && value !== null ? (100 * value) / sum : null;
-    const percent = share === null ? "—" : formatNumber(share, 1) + "%";
+    const percent = share === null ? "—" : formatNumber(share, 0) + "%";
     const name = group[0].person;
     const color =
       personColors.get(name.toLowerCase()) ??
@@ -1304,11 +1323,13 @@ function renderMonths(months, stats) {
     };
   }
 }
-// Выводит суммы по колонкам и выделяет закреплённый итог всей команды.
+// Выводит суммы по колонкам и среднюю ставку по заполненным строкам.
 function detailTotals(list, part, team = false) {
   const amounts = amountFields.map(([key, kind]) => {
     if (key === "m") return summary(list, key);
-    const { value } = total(list, key);
+    const { value, miss } = total(list, key);
+    if (key === "rate")
+      return format(value === null ? null : value / (list.length - miss), kind);
     return key === "h" && value === null ? "" : format(value, kind);
   });
   const label = team ? "Итого общий" : "Итого";
@@ -1407,11 +1428,6 @@ function swipeRows(event) {
 function render() {
   const stats = location.hash === "#stats";
   document.querySelector("main").className = stats ? "stats" : "";
-  const refreshSlot = document.querySelector(
-    stats ? ".header-actions" : "footer",
-  );
-  const button = get("refresh");
-  if (button.parentElement !== refreshSlot) refreshSlot.append(button);
   for (const a of document.querySelectorAll("nav a")) {
     const active = (a.hash === "#stats") === stats;
     a.classList.toggle("active", active);
@@ -1521,11 +1537,12 @@ function localDownload() {
     document.body.append(frame);
   });
 }
-// Отмечает сбой сервера даже при успешной загрузке устаревшего снимка.
+// Показывает состояние снимка и время обновления в подсказке под статусом.
 function statusView() {
   const stale = snapshot && Date.now() - snapshot.time > 150000;
-  get("status").className = snapshot && !failure && !stale ? "ok" : "";
-  get("status").textContent =
+  const status = get("status"), updated = get("updated");
+  status.className = snapshot && !failure && !stale ? "ok" : "";
+  status.textContent =
     failure || stale
       ? snapshot
         ? "Данные устарели"
@@ -1538,10 +1555,12 @@ function statusView() {
     (stale
       ? "Источник давно не обновлялся. Показаны последние доступные данные."
       : "");
-  if (snapshot)
-    get("updated").textContent =
+  if (snapshot) {
+    status.tabIndex = 0;
+    updated.textContent =
       "Последнее обновление " + new Date(snapshot.time).toLocaleString("ru-RU");
-  get("status").title = get("updated").textContent || get("status").textContent;
+    updated.hidden = false;
+  }
 }
 // Обновляет состояние атомарно и сохраняет последний успешный ответ при ошибках.
 async function refresh() {
