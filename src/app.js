@@ -1,4 +1,4 @@
-// Управляет фильтрами, метками сотрудников, форматом чисел, итогами и прокруткой. Для file:// получает данные через страницу сервиса на HTTPS.
+// Управляет фильтрами, начислениями, диаграммой статистики и прокруткой таблиц. Для file:// получает данные через страницу сервиса на HTTPS.
 const site = "https://truebot.pro/workspace/income/";
 const storageKey = "income-filters";
 const personColors = new Map([
@@ -78,19 +78,20 @@ function period(v, long = false) {
     })
     .replace(" г.", "");
 }
-// Обновляет список кнопок, сохраняя фокус и прокрутку при обновлении данных.
-function choices(id, values, key) {
+// Обновляет фильтры, группирует месяцы статистики по годам и возвращает фокус активной кнопке.
+function choices(id, values, key, grouped = false) {
   const box = get(id),
     focus = box.contains(document.activeElement);
   box.replaceChildren();
-  let previous = "";
+  let previous = "",
+    buttons = box;
   for (const value of values) {
-    if (
-      key === "month" &&
-      previous &&
-      previous.slice(0, 4) !== value.slice(0, 4)
-    )
-      box.append(element("span", "", "year"));
+    if (key === "month" && previous.slice(0, 4) !== value.slice(0, 4)) {
+      if (grouped) {
+        buttons = element("div", "", "month-year");
+        box.append(buttons);
+      } else if (previous) box.append(element("span", "", "year"));
+    }
     previous = value;
     const active = selected[key] === value;
     const b = element(
@@ -109,7 +110,7 @@ function choices(id, values, key) {
       selected[key] = value;
       render();
     };
-    box.append(b);
+    buttons.append(b);
     if (key === "person" && !value && values.length > 1) {
       const divider = element("hr");
       divider.setAttribute("aria-hidden", "true");
@@ -118,36 +119,75 @@ function choices(id, values, key) {
   }
   const b = box.querySelector(".active");
   if (focus) b.focus({ preventScroll: true });
-  if (
-    b.offsetLeft - box.offsetLeft < box.scrollLeft ||
-    b.offsetLeft - box.offsetLeft + b.offsetWidth >
-      box.scrollLeft + box.clientWidth
-  )
-    box.scrollLeft = b.offsetLeft - box.offsetLeft - 10;
+  showChoice(box, b, grouped);
 }
-// Показывает сводку и диаграмму для выбранного показателя.
+// Подводит выбранную кнопку к видимой части фильтра или центрирует её в календаре.
+function showChoice(box, button, center) {
+  const active = button.getBoundingClientRect(),
+    track = box.getBoundingClientRect();
+  if (center)
+    box.scrollLeft +=
+      active.left - track.left - (box.clientWidth - active.width) / 2;
+  else if (active.left < track.left || active.right > track.right)
+    box.scrollLeft += active.left - track.left - 10;
+}
+// Возвращает выбранный месяц в центр календаря после изменения ширины окна.
+function resizeMonths() {
+  const box = get("months");
+  const active = box.querySelector(".month-year .active");
+  if (active) showChoice(box, active, true);
+}
+// Заполняет диаграмму, легенду и закреплённый итог статистики в порядке выбранного показателя.
 function statistics(groups, list) {
   line(["Сотрудник", "Часы", "Доход", "Доля"], "", table.tHead);
   const sum = total(list, metric).value;
-  const valid = sum > 0 && groups.every((g) => total(g, metric).value >= 0);
+  const ranked = groups.map((group) => ({
+    group,
+    value: total(group, metric).value,
+  }));
+  ranked.sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity));
+  const valid = sum > 0 && ranked.every(({ value }) => value >= 0);
+  const labels = get("ring-labels"),
+    legend = get("legend");
+  labels.replaceChildren();
+  legend.replaceChildren();
   let start = 0,
     stops = [];
-  for (const [i, group] of groups.entries()) {
-    const value = total(group, metric).value;
+  for (const [i, { group, value }] of ranked.entries()) {
     const share = valid && value !== null ? (100 * value) / sum : null;
+    const percent = share === null ? "—" : formatNumber(share, 1) + "%";
     const name = group[0].person;
     const color =
       personColors.get(name.toLowerCase()) ??
       "hsl(" + ((215 + i * 137.5) % 360) + " 72% 54%)";
-    const tr = line([
-      name,
-      summary(group, "h"),
-      summary(group, "m"),
-      share === null ? "—" : formatNumber(share, 1) + "%",
-    ]);
-    markPerson(tr.firstChild, name, color);
-    if (share) {
-      stops.push(color + " " + start + "% " + (start + share) + "%");
+    const tr = line([name, summary(group, "h"), summary(group, "m"), percent]);
+    const dot = element("span", "", "person-dot");
+    dot.style.setProperty("--person-color", color);
+    tr.firstChild.prepend(dot);
+    if (i < 4) {
+      const item = element("li");
+      item.style.setProperty("--person-color", color);
+      item.append(
+        element("strong", name),
+        element("span", format(value, metric), "legend-amount"),
+        element(
+          "span",
+          share === null ? "" : "(" + percent + ")",
+          "legend-share",
+        ),
+      );
+      legend.append(item);
+    }
+    if (share > 0) {
+      const end = Math.min(100, start + share);
+      stops.push(color + " " + start + "% " + end + "%");
+      if (share >= 6) {
+        const angle = (2 * Math.PI * (start + share / 2)) / 100;
+        const label = element("span", percent);
+        label.style.left = 50 + 38.5 * Math.sin(angle) + "%";
+        label.style.top = 50 - 38.5 * Math.cos(angle) + "%";
+        labels.append(label);
+      }
       start += share;
     }
   }
@@ -156,22 +196,56 @@ function statistics(groups, list) {
     "sum",
     table.tFoot,
   );
-  get("ring").hidden = !valid;
   get("ring").style.background = valid
     ? "conic-gradient(" + stops.join(",") + ")"
     : "";
-  get("note").textContent = valid ? "" : "Для этого показателя доли недоступны";
-  get("byM").className = metric === "m" ? "active" : "";
-  get("byH").className = metric === "h" ? "active" : "";
+  get("ring-total").textContent = format(sum, metric);
+  get("ring-caption").textContent =
+    metric === "m" ? "общий доход" : "всего часов";
+  get("chart-title").textContent =
+    metric === "m"
+      ? "Распределение дохода по сотрудникам"
+      : "Распределение часов по сотрудникам";
+  get("legend-more").textContent =
+    ranked.length > 4
+      ? "Остальные в таблице: " + formatNumber(ranked.length - 4, 0)
+      : "";
+  get("note").textContent = valid
+    ? ""
+    : "Доли недоступны для значений за этот месяц";
+  get("byM").setAttribute("aria-pressed", metric === "m");
+  get("byH").setAttribute("aria-pressed", metric === "h");
 }
-// Выводит суммы в соответствующих числовых колонках группы или всей таблицы.
-function detailTotals(list, part) {
+// Показывает кнопки доступных месяцев и связывает стрелки с ближайшими периодами.
+function renderMonths(months, stats) {
+  choices("months", months, "month", stats);
+  const index = months.indexOf(selected.month);
+  for (const [id, delta] of [
+    ["previous-month", -1],
+    ["next-month", 1],
+  ]) {
+    const button = get(id),
+      month = months[index + delta];
+    button.disabled = !month;
+    button.onclick = () => {
+      selected.month = month;
+      render();
+    };
+  }
+}
+// Выводит суммы по колонкам и выделяет закреплённый итог всей команды.
+function detailTotals(list, part, team = false) {
   const amounts = amountFields.map(([key, kind]) => {
     if (key === "m") return summary(list, key);
     const { value } = total(list, key);
     return key === "h" && value === null ? "" : format(value, kind);
   });
-  line(["Итого", "", "", "", "", ...amounts, ""], "sum", part);
+  const label = team ? "Итого общий" : "Итого";
+  line(
+    [label, "", "", "", "", ...amounts, ""],
+    team ? "sum team-total" : "sum",
+    part,
+  );
 }
 // Выводит начисления и промежуточные итоги сотрудников, затем закрепляет общий итог выборки.
 function details(groups, list) {
@@ -195,7 +269,7 @@ function details(groups, list) {
     }
     if (groups.length > 1) detailTotals(group);
   }
-  detailTotals(list, table.tFoot);
+  detailTotals(list, table.tFoot, !selected.person);
 }
 // Включает размытие рядом с закреплёнными строками, если за видимым краем есть данные.
 function scrollEdges() {
@@ -262,8 +336,18 @@ function swipeRows(event) {
 function render() {
   const stats = location.hash === "#stats";
   document.querySelector("main").className = stats ? "stats" : "";
-  for (const a of document.links)
-    a.className = (a.hash === "#stats") === stats ? "active" : "";
+  const refreshSlot = document.querySelector(
+    stats ? ".header-actions" : "footer",
+  );
+  const button = get("refresh");
+  if (button.parentElement !== refreshSlot) refreshSlot.append(button);
+  for (const a of document.querySelectorAll("nav a")) {
+    const active = (a.hash === "#stats") === stats;
+    a.classList.toggle("active", active);
+    if (active) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  get("hours-label").textContent = stats ? "Всего часов" : "Отработано часов";
   if (!snapshot) return;
   const { rows, bad, excluded } = snapshot;
   const now = new Date(),
@@ -282,21 +366,23 @@ function render() {
     );
   } catch {}
   choices("people", ["", ...people], "person");
-  choices("months", months, "month");
+  renderMonths(months, stats);
   const name = stats ? "" : selected.person;
-  get("income-label").textContent = name
-    ? "Итоговый доход"
-    : "Итоговый доход всей команды";
+  get("income-label").textContent = stats
+    ? "Общий доход"
+    : name
+      ? "Итоговый доход"
+      : "Итоговый доход всей команды";
   const list = rows.filter(
     (r) => r.month === selected.month && (!name || name === r.person),
   );
   const groups = people
     .map((p) => list.filter((r) => r.person === p))
     .filter((g) => g.length);
-  get("title").textContent =
-    (stats ? "Статистика команды" : name || "Все сотрудники") +
-    " — " +
-    period(selected.month, true);
+  get("title").textContent = stats
+    ? "Общая статистика за " + period(selected.month, true)
+    : (name || "Все сотрудники") + " — " + period(selected.month, true);
+  get("staff-count").textContent = formatNumber(groups.length, 0);
   for (const key of ["h", "m"]) {
     const { value, miss } = total(list, key);
     get(key === "h" ? "hours" : "income").textContent =
@@ -384,6 +470,7 @@ function statusView() {
   if (snapshot)
     get("updated").textContent =
       "Последнее обновление " + new Date(snapshot.time).toLocaleString("ru-RU");
+  get("status").title = get("updated").textContent || get("status").textContent;
 }
 // Обновляет состояние атомарно и сохраняет последний успешный ответ при ошибках.
 async function refresh() {
@@ -424,6 +511,7 @@ if (location.hash === "#source" && parent !== window) {
   document.addEventListener("wheel", scrollRows, { passive: false });
   document.addEventListener("touchstart", startSwipe, { passive: true });
   document.addEventListener("touchmove", swipeRows, { passive: false });
+  window.addEventListener("resize", resizeMonths);
   const tableSize = new ResizeObserver(scrollEdges);
   for (const target of [scroll, table, table.tHead, table.tFoot])
     tableSize.observe(target);

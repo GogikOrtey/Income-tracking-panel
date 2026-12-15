@@ -1,4 +1,4 @@
-// Проверяет формат чисел, расчёты, метки, загрузку и прокрутку панели в Chromium и Firefox.
+// Проверяет начисления, интерактивную статистику, загрузку и прокрутку в Chromium и Firefox.
 global.Papa = require("papaparse");
 const assert = require("node:assert/strict"),
   pw = require("playwright"),
@@ -100,8 +100,10 @@ async function checkDetails(p) {
     columns: [125, 115, 75],
     rightSpace: 15,
     blur: "blur(2px)",
-    background: "rgba(240, 246, 255, 0.4)",
+    background: "rgba(177, 231, 194, 0.4)",
   });
+  assert.equal(await p.locator("tfoot td").first().innerText(), "Итого общий");
+  assert.equal(await p.locator("tbody .sum td").first().innerText(), "Итого");
   assert.equal(
     await p.locator("thead th:nth-child(9)").innerText(),
     "Ставка в час",
@@ -140,6 +142,42 @@ async function checkDetails(p) {
 assert.equal(numeric("12,345", true), 1234500);
 assert.equal(total(decode(csv).rows, "h").miss, 1);
 assert.throws(() => decode("<html>"));
+// Проверяет карточки, диаграмму, навигацию по месяцам и связь легенды со сводной таблицей.
+async function checkStatistics(p) {
+  assert.equal(await p.innerText("#income-label"), "Общий доход");
+  assert.equal(await p.innerText("#staff-count"), "2");
+  assert.match(
+    await p.innerText("#title"),
+    /^Общая статистика за декабрь 2026/,
+  );
+  assert.equal(await p.locator(".header-actions #refresh").count(), 1);
+  assert.equal(await p.locator("#ring-labels span").count(), 2);
+  const firstColor = await p
+    .locator("tbody .person-dot")
+    .first()
+    .evaluate((dot) => dot.style.getPropertyValue("--person-color"));
+  assert.equal(
+    await p
+      .locator("#legend li")
+      .first()
+      .evaluate((item) => item.style.getPropertyValue("--person-color")),
+    firstColor,
+  );
+  await p.click("#byH");
+  assert.equal(await p.innerText("#ring-total"), "4,5 ч");
+  assert.match(await p.innerText("#chart-title"), /Распределение часов/);
+  await p.click("#byM");
+  await p.click("#next-month");
+  assert.match(await p.innerText("#title"), /январь 2027/);
+  assert.equal(await p.locator("#donut").isVisible(), true);
+  assert.equal(await p.locator("#ring-labels span").count(), 0);
+  assert.equal(await p.innerText("#ring-total"), "0 ₽");
+  assert.match(await p.innerText("#note"), /Доли недоступны/);
+  assert.equal(await p.locator("#next-month").isDisabled(), true);
+  await p.click("#previous-month");
+  assert.match(await p.innerText("#title"), /декабрь 2026/);
+  assert.equal(await p.locator("#donut").isVisible(), true);
+}
 const fullCsv = Papa.unparse([
   header,
   ...Array.from({ length: 60 }, (_, i) =>
@@ -269,10 +307,7 @@ async function check(engine, live) {
       }
       await p.click('a[href="#stats"]');
       await p.waitForSelector("main.stats");
-      assert.equal(
-        await p.innerText("#income-label"),
-        "Итоговый доход всей команды",
-      );
+      if (!live) await checkStatistics(p);
       await p.setViewportSize({ width: 360, height: 720 });
       await p.waitForFunction(
         () => document.documentElement.scrollWidth <= innerWidth,
