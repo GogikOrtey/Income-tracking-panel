@@ -1,6 +1,11 @@
 <!doctype html>
 <!-- Шаблон начислений и статистики команды с общей шапкой, фильтром месяца и таблицей. Сборка встраивает стили, иконку и код в HTML. -->
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Доходы команды</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3C!--%20%D0%98%D0%BA%D0%BE%D0%BD%D0%BA%D0%B0%20%D0%BF%D0%B0%D0%BD%D0%B5%D0%BB%D0%B8%20%D0%B4%D0%BE%D1%85%D0%BE%D0%B4%D0%BE%D0%B2.%20%D0%A1%D0%B1%D0%BE%D1%80%D0%BA%D0%B0%20%D0%B2%D1%81%D1%82%D0%B0%D0%B2%D0%BB%D1%8F%D0%B5%D1%82%20%D0%B5%D1%91%20%D0%B2%20%D1%88%D0%B0%D0%BF%D0%BA%D1%83%20%D0%B8%20%D1%84%D0%B0%D0%B2%D0%B8%D0%BA%D0%BE%D0%BD%D0%BA%D1%83.%20--%3E%0A%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20class%3D%22brand%22%20width%3D%2235%22%20height%3D%2235%22%20viewBox%3D%220%200%2040%2040%22%20aria-hidden%3D%22true%22%3E%0A%20%20%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2210%22%20fill%3D%22%23e1edfc%22%2F%3E%0A%20%20%3Cg%20fill%3D%22%232784ef%22%3E%0A%20%20%20%20%3Crect%20x%3D%229%22%20y%3D%2215%22%20width%3D%226%22%20height%3D%2217%22%20rx%3D%221.5%22%2F%3E%0A%20%20%20%20%3Crect%20x%3D%2217%22%20y%3D%2220%22%20width%3D%226%22%20height%3D%2212%22%20rx%3D%221.5%22%2F%3E%0A%20%20%20%20%3Crect%20x%3D%2225%22%20y%3D%2210%22%20width%3D%226%22%20height%3D%2222%22%20rx%3D%221.5%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E%0A"><style>/* Компоновка начислений и статистики, подсветка имени при раскрытии месяцев, подсказка статуса, диаграмма и оформление таблиц. app.js включает размытие краёв таблицы. */
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Доходы команды</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3C!--%20%D0%98%D0%BA%D0%BE%D0%BD%D0%BA%D0%B0%20%D0%BF%D0%B0%D0%BD%D0%B5%D0%BB%D0%B8%20%D0%B4%D0%BE%D1%85%D0%BE%D0%B4%D0%BE%D0%B2.%20%D0%A1%D0%B1%D0%BE%D1%80%D0%BA%D0%B0%20%D0%B2%D1%81%D1%82%D0%B0%D0%B2%D0%BB%D1%8F%D0%B5%D1%82%20%D0%B5%D1%91%20%D0%B2%20%D1%88%D0%B0%D0%BF%D0%BA%D1%83%20%D0%B8%20%D1%84%D0%B0%D0%B2%D0%B8%D0%BA%D0%BE%D0%BD%D0%BA%D1%83.%20--%3E%0A%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20class%3D%22brand%22%20width%3D%2235%22%20height%3D%2235%22%20viewBox%3D%220%200%2040%2040%22%20aria-hidden%3D%22true%22%3E%0A%20%20%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2210%22%20fill%3D%22%23e1edfc%22%2F%3E%0A%20%20%3Cg%20fill%3D%22%232784ef%22%3E%0A%20%20%20%20%3Crect%20x%3D%229%22%20y%3D%2215%22%20width%3D%226%22%20height%3D%2217%22%20rx%3D%221.5%22%2F%3E%0A%20%20%20%20%3Crect%20x%3D%2217%22%20y%3D%2220%22%20width%3D%226%22%20height%3D%2212%22%20rx%3D%221.5%22%2F%3E%0A%20%20%20%20%3Crect%20x%3D%2225%22%20y%3D%2210%22%20width%3D%226%22%20height%3D%2222%22%20rx%3D%221.5%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E%0A"><style>/* Компоновка начислений и статистики, подсветка имени при раскрытии месяцев, подсказка статуса, диаграмма и оформление таблиц. app.js включает размытие краёв таблицы.
+   Раздел «Анимации» в конце задаёт CSS-эффекты и подложку .glider, а app.js запускает анимации смены экрана. */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
 * {
   box-sizing: border-box;
 }
@@ -90,7 +95,12 @@ h3 {
   pointer-events: none;
   visibility: hidden;
   opacity: 0;
-  transition: opacity 140ms, visibility 140ms;
+  transform: scale(0.96);
+  transform-origin: top right;
+  transition:
+    opacity 160ms,
+    visibility 160ms,
+    transform 220ms var(--ease-out);
 }
 .missing-tooltip {
   position: fixed;
@@ -112,6 +122,7 @@ main:not(.stats) .cards [aria-describedby^="missing-"] {
 .data-status:focus-within #updated {
   visibility: visible;
   opacity: 1;
+  transform: none;
 }
 main {
   display: grid;
@@ -396,6 +407,10 @@ p:empty {
   max-height: var(--rows-height);
   pointer-events: none;
   visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 260ms,
+    visibility 260ms;
 }
 .table-frame::before {
   top: var(--head-height);
@@ -410,6 +425,7 @@ p:empty {
 .table-frame.more-above::before,
 .table-frame.more-below::after {
   visibility: visible;
+  opacity: 1;
 }
 table {
   border-collapse: separate;
@@ -603,8 +619,26 @@ body:has(.stats) nav a {
   color: #273853;
 }
 body:has(.stats) nav a.active {
-  background: #dceafb;
   color: #005fcf;
+}
+nav {
+  position: relative;
+}
+nav a,
+.chart-switch button {
+  position: relative;
+  z-index: 1;
+}
+nav a:not(:hover),
+nav a.active,
+.chart-switch button[aria-pressed="true"] {
+  background: transparent;
+}
+nav .glider {
+  background: #deebff;
+}
+body:has(.stats) nav .glider {
+  background: #dceafb;
 }
 .header-actions #refresh,
 .month-step {
@@ -629,7 +663,16 @@ body:has(.stats) nav a.active {
   align-items: center;
 }
 .chart-switch {
-  gap: 5px;
+  position: relative;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #eff3f9;
+}
+.chart-switch .glider {
+  border-radius: 6px;
+  background: white;
+  box-shadow: 0 1px 4px #2337552b;
 }
 .stats .month-bar {
   gap: 8px;
@@ -758,15 +801,14 @@ body:has(.stats) nav a.active {
   flex-shrink: 0;
 }
 .chart-switch button {
-  padding: 5px 10px;
+  padding: 2px 10px;
   color: #405673;
-  background: #eff3f9;
+  background: transparent;
   border-radius: 6px;
   font-size: 14px;
 }
 .chart-switch button[aria-pressed="true"] {
   color: #005fcf;
-  background: #e0edfd;
   font-weight: 600;
 }
 .chart-body {
@@ -792,10 +834,18 @@ body:has(.stats) nav a.active {
   position: absolute;
   inset: 0;
 }
+@property --sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 360deg;
+}
 #ring {
   border-radius: 50%;
   background: #e4ebf6;
-  mask: radial-gradient(circle closest-side, transparent 53%, black 54%);
+  mask:
+    radial-gradient(circle closest-side, transparent 53%, black 54%),
+    conic-gradient(black var(--sweep, 360deg), transparent 0);
+  mask-composite: intersect;
 }
 #ring-labels span {
   position: absolute;
@@ -1150,8 +1200,11 @@ body:has(.stats) nav a.active {
   .chart-key {
     font-size: 13px;
   }
+  .chart-switch {
+    padding: 2px;
+  }
   .chart-switch button {
-    padding: 4px 6px;
+    padding: 2px 6px;
     font-size: 13px;
   }
   .stats .chart-heading {
@@ -1169,6 +1222,232 @@ body:has(.stats) nav a.active {
   }
   #status::before {
     margin: 0;
+  }
+}
+
+/* Анимации */
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes bar-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes bar-bounce {
+  35% {
+    transform: scaleY(0.55);
+  }
+  70% {
+    transform: scaleY(1.12);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pulse-ok {
+  from {
+    box-shadow: 0 0 0 0 rgb(72 199 123 / 55%);
+  }
+  70%,
+  to {
+    box-shadow: 0 0 0 7px rgb(72 199 123 / 0%);
+  }
+}
+@keyframes pulse-wait {
+  from {
+    box-shadow: 0 0 0 0 rgb(214 150 52 / 55%);
+  }
+  70%,
+  to {
+    box-shadow: 0 0 0 6px rgb(214 150 52 / 0%);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 200;
+    opacity: 0;
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+header {
+  animation: drop-in 600ms var(--ease-out) backwards;
+}
+main {
+  animation: fade-in 500ms 120ms backwards;
+}
+.brand g rect {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: bar-rise 800ms var(--spring) 200ms backwards;
+}
+.brand g rect:nth-child(2) {
+  animation-delay: 300ms;
+}
+.brand g rect:nth-child(3) {
+  animation-delay: 400ms;
+}
+h1:hover .brand g rect {
+  animation:
+    bar-rise 800ms var(--spring) 200ms backwards,
+    bar-bounce 650ms var(--ease-out);
+}
+h1:hover .brand g rect:nth-child(2) {
+  animation-delay: 300ms, 70ms;
+}
+h1:hover .brand g rect:nth-child(3) {
+  animation-delay: 400ms, 140ms;
+}
+#status::before {
+  animation: pulse-wait 1.4s ease-out infinite;
+}
+#status.ok::before {
+  animation: pulse-ok 2.6s ease-out infinite;
+}
+a,
+button {
+  transition:
+    background-color 200ms,
+    color 200ms,
+    box-shadow 200ms,
+    transform 160ms var(--ease-out);
+}
+a:active,
+button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.glider {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  border-radius: 8px;
+  pointer-events: none;
+  transition:
+    transform 450ms var(--spring),
+    width 450ms var(--spring),
+    height 450ms var(--spring),
+    background-color 300ms;
+}
+.glider.instant {
+  transition: none;
+}
+.header-actions #refresh svg,
+.month-step svg {
+  transition: transform 400ms var(--ease-out);
+}
+#refresh.spinning:disabled {
+  opacity: 0.8;
+  cursor: progress;
+}
+#refresh.spinning svg {
+  animation: spin 800ms cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+.cards > div {
+  transition:
+    transform 300ms var(--ease-out),
+    box-shadow 300ms var(--ease-out);
+}
+.stats .cards .stat-icon > * {
+  stroke-dasharray: 200;
+  animation: draw 1100ms var(--ease-out) 250ms backwards;
+}
+.stats .cards > div:nth-child(2) .stat-icon > * {
+  animation-delay: 330ms;
+}
+.stats .cards > div:nth-child(3) .stat-icon > * {
+  animation-delay: 410ms;
+}
+.person-dot,
+#legend li::before {
+  transition:
+    transform 260ms var(--spring),
+    box-shadow 260ms;
+}
+#people .active .person-dot {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--person-color) 30%, transparent);
+}
+#legend li {
+  transition: transform 260ms var(--ease-out);
+}
+td {
+  transition: background-color 180ms;
+}
+@media (hover: hover) {
+  .header-actions #refresh:hover:not(:disabled) svg {
+    transform: rotate(-40deg);
+  }
+  #previous-month:hover:not(:disabled) svg {
+    transform: translateX(-2px);
+  }
+  #next-month:hover:not(:disabled) svg {
+    transform: translateX(2px);
+  }
+  .cards > div:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px #2337551a;
+  }
+  #people button:hover .person-dot {
+    transform: scale(1.3);
+  }
+  #legend li:hover {
+    transform: translateX(3px);
+  }
+  #legend li:hover::before {
+    transform: scale(1.15);
+  }
+  tbody tr:not(.group, .sum):hover > td {
+    background: #f3f8ff;
+  }
+}
+.missing-tooltip:not([hidden]) {
+  animation: pop-in 180ms var(--ease-out);
+}
+#error:not(:empty),
+#warning:not(:empty),
+#empty:not(:empty),
+#note:not(:empty) {
+  animation: drop-in 400ms var(--ease-out) backwards;
+}
+#empty.loading {
+  width: fit-content;
+  color: transparent;
+  background: linear-gradient(100deg, #7d8ba0 40%, #d5dde9 50%, #7d8ba0 60%) 0 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: shimmer 1.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
   }
 }
 </style></head>
@@ -1192,7 +1471,7 @@ body:has(.stats) nav a.active {
 <p role="alert" id="error"></p><p id="warning"></p>
 <div class="insights">
 <div id="chart" class="stat-panel" hidden><div class="chart-heading"><h3 id="chart-title">Распределение дохода по сотрудникам</h3><div class="chart-switch" aria-label="Показатель диаграммы"><button id="byM">Доход</button><button id="byH">Часы</button></div></div><div class="chart-body"><div id="donut" aria-hidden="true"><div id="ring"></div><div id="ring-labels"></div><div class="ring-center"><strong id="ring-total"></strong><span id="ring-caption"></span></div></div><div class="chart-key"><ul id="legend"></ul><p id="legend-more"></p></div></div><p id="note"></p></div>
-<div class="table-panel"><h3 class="stats-only">Итоги по сотрудникам</h3><div class="table-frame" hidden><div class="scroll" tabindex="0" aria-label="Таблица начислений"><table><thead></thead><tbody></tbody><tfoot></tfoot></table></div></div><p id="empty">Загрузка данных…</p></div>
+<div class="table-panel"><h3 class="stats-only">Итоги по сотрудникам</h3><div class="table-frame" hidden><div class="scroll" tabindex="0" aria-label="Таблица начислений"><table><thead></thead><tbody></tbody><tfoot></tfoot></table></div></div><p id="empty" class="loading">Загрузка данных…</p></div>
 </div></article></section></main>
 <div id="missing-h" class="missing-tooltip" role="tooltip" hidden>Число строк, где фактические часы («Факт») не заполнены или указаны не числом. Ноль считается заполненным значением.</div>
 <div id="missing-m" class="missing-tooltip" role="tooltip" hidden>Число строк, где фактический доход («Итого факт, руб») не заполнен или указан не числом. Ноль считается заполненным значением.</div>
@@ -1304,6 +1583,7 @@ function total(rows, key) {
 if (typeof module !== "undefined") module.exports = { decode, total, numeric };
 ;
 // Управляет фильтрами, итогами, диаграммой, прокруткой и подсказками. Для file:// получает снимок данных через страницу сервиса на HTTPS.
+// Анимации смены экрана запускаются через Web Animations API после синхронной перерисовки, поэтому DOM сразу содержит итоговые данные. При prefers-reduced-motion они отключаются.
 const site = "https://truebot.pro/workspace/income/";
 const storageKey = "income-filters";
 const personColors = new Map([
@@ -1323,7 +1603,11 @@ let selected = {},
   tableFilter = "",
   tableSwipe,
   missingAnchor,
-  missingTooltip;
+  missingTooltip,
+  view;
+const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+const easeOut = "cubic-bezier(.22, 1, .36, 1)",
+  spring = "cubic-bezier(.34, 1.45, .64, 1)";
 try {
   selected = JSON.parse(localStorage.getItem(storageKey)) || {};
 } catch {}
@@ -1338,6 +1622,150 @@ function element(tag, text = "", cls = "") {
   node.textContent = text;
   node.className = cls;
   return node;
+}
+// Запускает анимацию узла, если пользователь не просил уменьшить движение. Используется всеми эффектами ниже.
+function play(node, keyframes, options) {
+  if (!motion.matches || !node?.animate) return;
+  return node.animate(keyframes, {
+    duration: 460,
+    easing: easeOut,
+    fill: "backwards",
+    ...options,
+  });
+}
+// Проявляет узел из заданного начального состояния в его обычный вид.
+function appear(node, from, options) {
+  return play(node, [{ ...from, offset: 0 }], options);
+}
+// Показывает группу узлов по очереди с нарастающей задержкой. Используется для строк, кнопок, карточек и легенды.
+function stagger(nodes, from, { delay = 0, step = 35, limit = 24, ...options } = {}) {
+  [...nodes]
+    .slice(0, limit)
+    .forEach((node, i) => appear(node, from, { delay: delay + i * step, ...options }));
+}
+// Меняет число в карточке или центре кольца и проявляет новое значение из размытия.
+function setValue(node, text) {
+  if (node.textContent === text) return;
+  node.textContent = text;
+  appear(
+    node,
+    { opacity: 0, transform: "translateY(.4em)", filter: "blur(4px)" },
+    { duration: 520 },
+  );
+}
+// Переводит подложку вкладок или переключателя «Доход / Часы» под активную кнопку.
+function glide(box, active, instant = false) {
+  let glider = box.querySelector(":scope > .glider");
+  if (!glider) {
+    glider = element("span", "", "glider");
+    glider.setAttribute("aria-hidden", "true");
+    box.append(glider);
+    instant = true;
+  }
+  glider.hidden = !active?.offsetWidth;
+  if (glider.hidden) return;
+  glider.classList.toggle("instant", instant);
+  glider.style.width = active.offsetWidth + "px";
+  glider.style.height = active.offsetHeight + "px";
+  glider.style.transform =
+    "translate(" + active.offsetLeft + "px, " + active.offsetTop + "px)";
+}
+// Ставит подложки на место без анимации после изменения размеров окна.
+function resizeGliders() {
+  glide(document.querySelector("nav"), document.querySelector("nav a.active"), true);
+  glide(get("byM").parentElement, document.querySelector('.chart-switch [aria-pressed="true"]'), true);
+}
+// Запоминает вертикальные положения строк статистики и пунктов легенды по ключу перед перерисовкой.
+function positions(nodes) {
+  return new Map(
+    [...nodes]
+      .filter((node) => node.dataset.key)
+      .map((node) => [node.dataset.key, node.getBoundingClientRect().top]),
+  );
+}
+// Плавно переводит перерисованные строки со старых мест на новые при смене порядка.
+function flip(nodes, from) {
+  for (const node of nodes) {
+    const top = from.get(node.dataset.key);
+    if (top === undefined) continue;
+    const dy = top - node.getBoundingClientRect().top;
+    if (Math.abs(dy) >= 1)
+      play(node, [{ transform: "translateY(" + dy + "px)" }, { transform: "none" }], {
+        duration: 620,
+        easing: "cubic-bezier(.2, .9, .25, 1.08)",
+        fill: "none",
+      });
+  }
+}
+// Прорисовывает кольцо диаграммы по кругу, затем показывает итог в центре и подписи долей.
+function sweepRing(delay) {
+  play(
+    get("ring"),
+    [
+      { "--sweep": "0deg", transform: "rotate(-120deg) scale(.86)" },
+      { "--sweep": "360deg", transform: "none" },
+    ],
+    { delay, duration: 1000, easing: "cubic-bezier(.65, 0, .35, 1)" },
+  );
+  appear(document.querySelector(".ring-center"), { opacity: 0, transform: "scale(.85)" }, {
+    delay: delay + 250,
+    duration: 650,
+  });
+  stagger(get("ring-labels").children, { opacity: 0, transform: "scale(.4)" }, {
+    delay: delay + 650,
+    step: 80,
+    easing: spring,
+  });
+}
+// Оживляет смену экрана после render: появление при загрузке и смене вкладки, сдвиг по направлению месяца, перестановку строк и кольцо.
+function animateView(change, direction, from) {
+  if (!motion.matches) return;
+  const rows = [...table.tBodies[0].rows];
+  const chart = !get("chart").hidden;
+  if (from) flip([...rows, ...get("legend").children], from);
+  if (change === "metric" && chart) sweepRing(0);
+  if (!change || change === "metric") return;
+  const entrance = change === "intro" || change === "tab";
+  const base = entrance ? 160 : 0;
+  if (entrance) {
+    if (!document.querySelector("main").classList.contains("stats"))
+      stagger(get("people").children, { opacity: 0, transform: "translateX(-14px)" }, { step: 30 });
+    stagger(get("months").children, { opacity: 0, transform: "translateY(-8px)" }, {
+      step: 25,
+      limit: 16,
+    });
+    stagger(document.querySelectorAll(".cards > div"), {
+      opacity: 0,
+      transform: "translateY(16px) scale(.97)",
+    }, { delay: 60, step: 70, duration: 560 });
+    stagger(document.querySelectorAll(".insights > :not([hidden])"), {
+      opacity: 0,
+      transform: "translateY(18px)",
+    }, { delay: 120, step: 90, duration: 640 });
+  }
+  appear(get("title"), {
+    opacity: 0,
+    transform: "translate(" + direction * 16 + "px, " + (direction ? 0 : 6) + "px)",
+  });
+  stagger(rows, {
+    opacity: 0,
+    transform: "translate(" + direction * 22 + "px, " + (direction ? 0 : 8) + "px)",
+  }, { delay: base, step: 22 });
+  stagger(table.tFoot.rows, { opacity: 0 }, { delay: base + 160 });
+  if (chart) {
+    sweepRing(base + 80);
+    stagger(get("legend").children, { opacity: 0, transform: "translateX(12px)" }, {
+      delay: base + 220,
+      step: 60,
+    });
+  }
+  const active = { person: "#people .active", month: "#months .active" }[change];
+  if (active)
+    play(
+      document.querySelector(active),
+      [{ transform: "scale(.92)" }, { transform: "scale(1.04)" }, { transform: "none" }],
+      { duration: 380, fill: "none" },
+    );
 }
 // Форматирует числа с пробелами между тысячами и русским десятичным разделителем.
 function formatNumber(value, maximumFractionDigits) {
@@ -1486,17 +1914,18 @@ function choices(id, values, key, grouped = false, monthRows) {
   }
   const b = box.querySelector(".active");
   if (focus) b.focus({ preventScroll: true });
-  showChoice(box, b, grouped);
+  showChoice(box, b, grouped, true);
 }
-// Подводит выбранную кнопку к видимой части фильтра или центрирует её в календаре.
-function showChoice(box, button, center) {
+// Подводит выбранную кнопку к видимой части фильтра или центрирует её в календаре, при смене выбора плавно.
+function showChoice(box, button, center, smooth = false) {
   const active = button.getBoundingClientRect(),
     track = box.getBoundingClientRect();
-  if (center)
-    box.scrollLeft +=
-      active.left - track.left - (box.clientWidth - active.width) / 2;
+  let left = 0;
+  if (center) left = active.left - track.left - (box.clientWidth - active.width) / 2;
   else if (active.left < track.left || active.right > track.right)
-    box.scrollLeft += active.left - track.left - 10;
+    left = active.left - track.left - 10;
+  if (Math.abs(left) >= 1)
+    box.scrollBy({ left, behavior: smooth && motion.matches ? "smooth" : "instant" });
 }
 // Возвращает выбранный месяц в центр календаря после изменения ширины окна.
 function resizeMonths() {
@@ -1544,11 +1973,13 @@ function statistics(groups, list) {
       personColors.get(name.toLowerCase()) ??
       "hsl(" + ((215 + i * 137.5) % 360) + " 72% 54%)";
     const tr = statisticsLine(name, group, percent);
+    tr.dataset.key = name;
     const dot = element("span", "", "person-dot");
     dot.style.setProperty("--person-color", color);
     tr.firstChild.prepend(dot);
     if (i < 4) {
       const item = element("li");
+      item.dataset.key = "legend:" + name;
       item.style.setProperty("--person-color", color);
       item.append(
         element("strong", name),
@@ -1578,7 +2009,7 @@ function statistics(groups, list) {
   get("ring").style.background = valid
     ? "conic-gradient(" + stops.join(",") + ")"
     : "";
-  get("ring-total").textContent = format(sum, metric);
+  setValue(get("ring-total"), format(sum, metric));
   get("ring-caption").textContent =
     metric === "m" ? "общий доход" : "всего часов";
   get("chart-title").textContent =
@@ -1594,6 +2025,7 @@ function statistics(groups, list) {
     : "Доли недоступны для значений за этот месяц";
   get("byM").setAttribute("aria-pressed", metric === "m");
   get("byH").setAttribute("aria-pressed", metric === "h");
+  glide(get("byM").parentElement, get(metric === "m" ? "byM" : "byH"));
 }
 // Показывает доступные месяцы со сводками сотрудника и связывает стрелки с ближайшими периодами.
 function renderMonths(months, stats, rows, person) {
@@ -1745,8 +2177,10 @@ function render() {
     if (active) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
+  glide(document.querySelector("nav"), document.querySelector("nav a.active"));
   get("hours-label").textContent = stats ? "Всего часов" : "Отработано часов";
   if (!snapshot) return;
+  get("empty").classList.remove("loading");
   const { rows, bad, excluded } = snapshot;
   const now = new Date(),
     current =
@@ -1763,8 +2197,24 @@ function render() {
       JSON.stringify({ month: selected.month, person: selected.person }),
     );
   } catch {}
-  choices("people", ["", ...people], "person");
   const name = stats ? "" : selected.person;
+  const change = !view
+    ? "intro"
+    : view.stats !== stats
+      ? "tab"
+      : view.month !== selected.month
+        ? "month"
+        : view.name !== name
+          ? "person"
+          : stats && view.metric !== metric
+            ? "metric"
+            : "";
+  const direction =
+    change === "month"
+      ? Math.sign(months.indexOf(selected.month) - months.indexOf(view.month))
+      : 0;
+  view = { stats, month: selected.month, name, metric };
+  choices("people", ["", ...people], "person");
   renderMonths(months, stats, rows, name);
   get("income-label").textContent = stats
     ? "Общий доход сотрудников команды"
@@ -1788,13 +2238,15 @@ function render() {
     title.textContent =
       (stats ? "Общая статистика за " : "Все сотрудники — ") + monthTitle;
   }
-  get("staff-count").textContent = formatNumber(groups.length, 0);
+  setValue(get("staff-count"), formatNumber(groups.length, 0));
   for (const key of ["h", "m"]) {
     const { value, miss } = total(list, key);
-    get(key === "h" ? "hours" : "income").textContent =
+    setValue(
+      get(key === "h" ? "hours" : "income"),
       value === null && key === "h" && list.length
         ? "Часы не заполнены"
-        : format(value, key);
+        : format(value, key),
+    );
     const note = get(key + "n");
     note.textContent = miss
       ? (stats ? "Пропусков " : "Пропущено значений — ") + formatNumber(miss, 0)
@@ -1810,6 +2262,10 @@ function render() {
     (bad.length ? "Проверьте значения в строках " + bad.join(", ") : "");
   get("warning").title = get("warning").textContent;
   get("empty").textContent = list.length ? "" : "Нет записей за месяц";
+  const from =
+    stats && (change === "metric" || !change)
+      ? positions([...table.tBodies[0].rows, ...get("legend").children])
+      : null;
   for (const part of table.children) part.replaceChildren();
   tableFrame.hidden = !list.length;
   scroll.setAttribute(
@@ -1824,6 +2280,7 @@ function render() {
     tableFilter = filter;
   }
   scrollEdges();
+  animateView(change, direction, from);
 }
 // Получает снимок с домена панели без кеширования браузером.
 async function download() {
@@ -1889,6 +2346,7 @@ async function refresh() {
   busy = true;
   attempt = Date.now();
   get("refresh").disabled = true;
+  if (motion.matches) get("refresh").classList.add("spinning");
   try {
     const data = await (location.protocol === "file:"
       ? localDownload()
@@ -1905,8 +2363,10 @@ async function refresh() {
       (e instanceof TypeError
         ? "Проверьте подключение к интернету."
         : e.message);
-    if (!snapshot)
+    if (!snapshot) {
       get("empty").textContent = "Повторите загрузку кнопкой «Обновить»";
+      get("empty").classList.remove("loading");
+    }
   } finally {
     busy = false;
     get("refresh").disabled = false;
@@ -1932,6 +2392,10 @@ if (location.hash === "#source" && parent !== window) {
   document.addEventListener("touchstart", startSwipe, { passive: true });
   document.addEventListener("touchmove", swipeRows, { passive: false });
   window.addEventListener("resize", resizeMonths);
+  window.addEventListener("resize", resizeGliders);
+  get("refresh").addEventListener("animationiteration", () => {
+    if (!busy) get("refresh").classList.remove("spinning");
+  });
   const tableSize = new ResizeObserver(scrollEdges);
   for (const target of [scroll, table, table.tHead, table.tFoot])
     tableSize.observe(target);

@@ -1,4 +1,4 @@
-// Проверяет начисления, сводки месяцев, интерактивную статистику, загрузку и прокрутку в Chromium и Firefox.
+// Проверяет начисления, сводки месяцев, интерактивную статистику, анимации, загрузку и прокрутку в Chromium и Firefox. Перед замерами геометрии ждёт окончания анимаций.
 global.Papa = require("papaparse");
 const assert = require("node:assert/strict"),
   pw = require("playwright"),
@@ -45,8 +45,44 @@ const csv = Papa.unparse([
   row("Иван", "", "", "2027-01", ""),
   row("Георгий", "10", "0", "2027-01", "0"),
 ]);
+// Дожидается окончания конечных анимаций, чтобы геометрия измерялась в покое. Бесконечные эффекты вроде пульса статуса пропускаются.
+function settle(p) {
+  return p.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (a) =>
+          a.playState !== "running" ||
+          a.effect.getComputedTiming().iterations === Infinity,
+      ),
+  );
+}
+// Проверяет, что смена экрана анимируется, а при уменьшении движения анимаций нет.
+async function checkMotion(p) {
+  await settle(p);
+  // Считает анимации, которые app.js запустил после действия, без CSS-эффектов.
+  const count = () =>
+    p.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter((a) => !(a instanceof CSSAnimation || a instanceof CSSTransition))
+          .length,
+    );
+  await p.click("#byH");
+  assert.ok((await count()) > 0);
+  await p.click("#byM");
+  await settle(p);
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.click("#next-month");
+  assert.equal(await count(), 0);
+  await p.click("#previous-month");
+  await p.emulateMedia({ reducedMotion: null });
+  await settle(p);
+}
 // Проверяет итоги, цветовые метки, размеры таблицы, общий заголовок и подсказку статуса.
 async function checkDetails(p) {
+  await settle(p);
   assert.equal(
     await p.innerText("#income-label"),
     "Итоговый доход всей команды",
@@ -253,6 +289,7 @@ async function checkMonthPreviews(p) {
       opacity,
     );
   await preview.waitFor({ state: "hidden" });
+  await settle(p);
   const before = await article.boundingBox();
   assert.equal(await december.evaluate((node) => getComputedStyle(node).paddingBottom), "7px");
   await p.evaluate(() => {
@@ -385,12 +422,14 @@ async function checkLayout(p) {
   for (const hash of ["#details", "#stats"]) {
     await p.setViewportSize({ width: 1280, height: 1000 });
     await p.click('a[href="' + hash + '"]');
+    await p.waitForSelector('a[href="' + hash + '"][aria-current="page"]');
     await p.waitForFunction(
       () => document.querySelectorAll("tbody tr").length >= 60,
     );
     assert.match(await p.locator("tfoot").innerText(), /6\s000/);
     for (const width of [1280, 360]) {
       await p.setViewportSize({ width, height: width === 1280 ? 1000 : 720 });
+      await settle(p);
       const sharedSelectors = ["h1", "nav a", "#months button"];
       if (width === 1280) sharedSelectors.push("#title", "#income-label", "#income");
       const fontStyles = await p.evaluate(
@@ -543,7 +582,10 @@ async function check(engine, live) {
       }
       await p.click('a[href="#stats"]');
       await p.waitForSelector("main.stats");
-      if (!live) await checkStatistics(p);
+      if (!live) {
+        await checkStatistics(p);
+        await checkMotion(p);
+      }
       await p.setViewportSize({ width: 360, height: 720 });
       await p.waitForFunction(
         () => document.documentElement.scrollWidth <= innerWidth,

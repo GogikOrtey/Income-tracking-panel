@@ -1,4 +1,5 @@
 // Управляет фильтрами, итогами, диаграммой, прокруткой и подсказками. Для file:// получает снимок данных через страницу сервиса на HTTPS.
+// Анимации смены экрана запускаются через Web Animations API после синхронной перерисовки, поэтому DOM сразу содержит итоговые данные. При prefers-reduced-motion они отключаются.
 const site = "https://truebot.pro/workspace/income/";
 const storageKey = "income-filters";
 const personColors = new Map([
@@ -18,7 +19,11 @@ let selected = {},
   tableFilter = "",
   tableSwipe,
   missingAnchor,
-  missingTooltip;
+  missingTooltip,
+  view;
+const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+const easeOut = "cubic-bezier(.22, 1, .36, 1)",
+  spring = "cubic-bezier(.34, 1.45, .64, 1)";
 try {
   selected = JSON.parse(localStorage.getItem(storageKey)) || {};
 } catch {}
@@ -33,6 +38,150 @@ function element(tag, text = "", cls = "") {
   node.textContent = text;
   node.className = cls;
   return node;
+}
+// Запускает анимацию узла, если пользователь не просил уменьшить движение. Используется всеми эффектами ниже.
+function play(node, keyframes, options) {
+  if (!motion.matches || !node?.animate) return;
+  return node.animate(keyframes, {
+    duration: 460,
+    easing: easeOut,
+    fill: "backwards",
+    ...options,
+  });
+}
+// Проявляет узел из заданного начального состояния в его обычный вид.
+function appear(node, from, options) {
+  return play(node, [{ ...from, offset: 0 }], options);
+}
+// Показывает группу узлов по очереди с нарастающей задержкой. Используется для строк, кнопок, карточек и легенды.
+function stagger(nodes, from, { delay = 0, step = 35, limit = 24, ...options } = {}) {
+  [...nodes]
+    .slice(0, limit)
+    .forEach((node, i) => appear(node, from, { delay: delay + i * step, ...options }));
+}
+// Меняет число в карточке или центре кольца и проявляет новое значение из размытия.
+function setValue(node, text) {
+  if (node.textContent === text) return;
+  node.textContent = text;
+  appear(
+    node,
+    { opacity: 0, transform: "translateY(.4em)", filter: "blur(4px)" },
+    { duration: 520 },
+  );
+}
+// Переводит подложку вкладок или переключателя «Доход / Часы» под активную кнопку.
+function glide(box, active, instant = false) {
+  let glider = box.querySelector(":scope > .glider");
+  if (!glider) {
+    glider = element("span", "", "glider");
+    glider.setAttribute("aria-hidden", "true");
+    box.append(glider);
+    instant = true;
+  }
+  glider.hidden = !active?.offsetWidth;
+  if (glider.hidden) return;
+  glider.classList.toggle("instant", instant);
+  glider.style.width = active.offsetWidth + "px";
+  glider.style.height = active.offsetHeight + "px";
+  glider.style.transform =
+    "translate(" + active.offsetLeft + "px, " + active.offsetTop + "px)";
+}
+// Ставит подложки на место без анимации после изменения размеров окна.
+function resizeGliders() {
+  glide(document.querySelector("nav"), document.querySelector("nav a.active"), true);
+  glide(get("byM").parentElement, document.querySelector('.chart-switch [aria-pressed="true"]'), true);
+}
+// Запоминает вертикальные положения строк статистики и пунктов легенды по ключу перед перерисовкой.
+function positions(nodes) {
+  return new Map(
+    [...nodes]
+      .filter((node) => node.dataset.key)
+      .map((node) => [node.dataset.key, node.getBoundingClientRect().top]),
+  );
+}
+// Плавно переводит перерисованные строки со старых мест на новые при смене порядка.
+function flip(nodes, from) {
+  for (const node of nodes) {
+    const top = from.get(node.dataset.key);
+    if (top === undefined) continue;
+    const dy = top - node.getBoundingClientRect().top;
+    if (Math.abs(dy) >= 1)
+      play(node, [{ transform: "translateY(" + dy + "px)" }, { transform: "none" }], {
+        duration: 620,
+        easing: "cubic-bezier(.2, .9, .25, 1.08)",
+        fill: "none",
+      });
+  }
+}
+// Прорисовывает кольцо диаграммы по кругу, затем показывает итог в центре и подписи долей.
+function sweepRing(delay) {
+  play(
+    get("ring"),
+    [
+      { "--sweep": "0deg", transform: "rotate(-120deg) scale(.86)" },
+      { "--sweep": "360deg", transform: "none" },
+    ],
+    { delay, duration: 1000, easing: "cubic-bezier(.65, 0, .35, 1)" },
+  );
+  appear(document.querySelector(".ring-center"), { opacity: 0, transform: "scale(.85)" }, {
+    delay: delay + 250,
+    duration: 650,
+  });
+  stagger(get("ring-labels").children, { opacity: 0, transform: "scale(.4)" }, {
+    delay: delay + 650,
+    step: 80,
+    easing: spring,
+  });
+}
+// Оживляет смену экрана после render: появление при загрузке и смене вкладки, сдвиг по направлению месяца, перестановку строк и кольцо.
+function animateView(change, direction, from) {
+  if (!motion.matches) return;
+  const rows = [...table.tBodies[0].rows];
+  const chart = !get("chart").hidden;
+  if (from) flip([...rows, ...get("legend").children], from);
+  if (change === "metric" && chart) sweepRing(0);
+  if (!change || change === "metric") return;
+  const entrance = change === "intro" || change === "tab";
+  const base = entrance ? 160 : 0;
+  if (entrance) {
+    if (!document.querySelector("main").classList.contains("stats"))
+      stagger(get("people").children, { opacity: 0, transform: "translateX(-14px)" }, { step: 30 });
+    stagger(get("months").children, { opacity: 0, transform: "translateY(-8px)" }, {
+      step: 25,
+      limit: 16,
+    });
+    stagger(document.querySelectorAll(".cards > div"), {
+      opacity: 0,
+      transform: "translateY(16px) scale(.97)",
+    }, { delay: 60, step: 70, duration: 560 });
+    stagger(document.querySelectorAll(".insights > :not([hidden])"), {
+      opacity: 0,
+      transform: "translateY(18px)",
+    }, { delay: 120, step: 90, duration: 640 });
+  }
+  appear(get("title"), {
+    opacity: 0,
+    transform: "translate(" + direction * 16 + "px, " + (direction ? 0 : 6) + "px)",
+  });
+  stagger(rows, {
+    opacity: 0,
+    transform: "translate(" + direction * 22 + "px, " + (direction ? 0 : 8) + "px)",
+  }, { delay: base, step: 22 });
+  stagger(table.tFoot.rows, { opacity: 0 }, { delay: base + 160 });
+  if (chart) {
+    sweepRing(base + 80);
+    stagger(get("legend").children, { opacity: 0, transform: "translateX(12px)" }, {
+      delay: base + 220,
+      step: 60,
+    });
+  }
+  const active = { person: "#people .active", month: "#months .active" }[change];
+  if (active)
+    play(
+      document.querySelector(active),
+      [{ transform: "scale(.92)" }, { transform: "scale(1.04)" }, { transform: "none" }],
+      { duration: 380, fill: "none" },
+    );
 }
 // Форматирует числа с пробелами между тысячами и русским десятичным разделителем.
 function formatNumber(value, maximumFractionDigits) {
@@ -181,17 +330,18 @@ function choices(id, values, key, grouped = false, monthRows) {
   }
   const b = box.querySelector(".active");
   if (focus) b.focus({ preventScroll: true });
-  showChoice(box, b, grouped);
+  showChoice(box, b, grouped, true);
 }
-// Подводит выбранную кнопку к видимой части фильтра или центрирует её в календаре.
-function showChoice(box, button, center) {
+// Подводит выбранную кнопку к видимой части фильтра или центрирует её в календаре, при смене выбора плавно.
+function showChoice(box, button, center, smooth = false) {
   const active = button.getBoundingClientRect(),
     track = box.getBoundingClientRect();
-  if (center)
-    box.scrollLeft +=
-      active.left - track.left - (box.clientWidth - active.width) / 2;
+  let left = 0;
+  if (center) left = active.left - track.left - (box.clientWidth - active.width) / 2;
   else if (active.left < track.left || active.right > track.right)
-    box.scrollLeft += active.left - track.left - 10;
+    left = active.left - track.left - 10;
+  if (Math.abs(left) >= 1)
+    box.scrollBy({ left, behavior: smooth && motion.matches ? "smooth" : "instant" });
 }
 // Возвращает выбранный месяц в центр календаря после изменения ширины окна.
 function resizeMonths() {
@@ -239,11 +389,13 @@ function statistics(groups, list) {
       personColors.get(name.toLowerCase()) ??
       "hsl(" + ((215 + i * 137.5) % 360) + " 72% 54%)";
     const tr = statisticsLine(name, group, percent);
+    tr.dataset.key = name;
     const dot = element("span", "", "person-dot");
     dot.style.setProperty("--person-color", color);
     tr.firstChild.prepend(dot);
     if (i < 4) {
       const item = element("li");
+      item.dataset.key = "legend:" + name;
       item.style.setProperty("--person-color", color);
       item.append(
         element("strong", name),
@@ -273,7 +425,7 @@ function statistics(groups, list) {
   get("ring").style.background = valid
     ? "conic-gradient(" + stops.join(",") + ")"
     : "";
-  get("ring-total").textContent = format(sum, metric);
+  setValue(get("ring-total"), format(sum, metric));
   get("ring-caption").textContent =
     metric === "m" ? "общий доход" : "всего часов";
   get("chart-title").textContent =
@@ -289,6 +441,7 @@ function statistics(groups, list) {
     : "Доли недоступны для значений за этот месяц";
   get("byM").setAttribute("aria-pressed", metric === "m");
   get("byH").setAttribute("aria-pressed", metric === "h");
+  glide(get("byM").parentElement, get(metric === "m" ? "byM" : "byH"));
 }
 // Показывает доступные месяцы со сводками сотрудника и связывает стрелки с ближайшими периодами.
 function renderMonths(months, stats, rows, person) {
@@ -440,8 +593,10 @@ function render() {
     if (active) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
+  glide(document.querySelector("nav"), document.querySelector("nav a.active"));
   get("hours-label").textContent = stats ? "Всего часов" : "Отработано часов";
   if (!snapshot) return;
+  get("empty").classList.remove("loading");
   const { rows, bad, excluded } = snapshot;
   const now = new Date(),
     current =
@@ -458,8 +613,24 @@ function render() {
       JSON.stringify({ month: selected.month, person: selected.person }),
     );
   } catch {}
-  choices("people", ["", ...people], "person");
   const name = stats ? "" : selected.person;
+  const change = !view
+    ? "intro"
+    : view.stats !== stats
+      ? "tab"
+      : view.month !== selected.month
+        ? "month"
+        : view.name !== name
+          ? "person"
+          : stats && view.metric !== metric
+            ? "metric"
+            : "";
+  const direction =
+    change === "month"
+      ? Math.sign(months.indexOf(selected.month) - months.indexOf(view.month))
+      : 0;
+  view = { stats, month: selected.month, name, metric };
+  choices("people", ["", ...people], "person");
   renderMonths(months, stats, rows, name);
   get("income-label").textContent = stats
     ? "Общий доход сотрудников команды"
@@ -483,13 +654,15 @@ function render() {
     title.textContent =
       (stats ? "Общая статистика за " : "Все сотрудники — ") + monthTitle;
   }
-  get("staff-count").textContent = formatNumber(groups.length, 0);
+  setValue(get("staff-count"), formatNumber(groups.length, 0));
   for (const key of ["h", "m"]) {
     const { value, miss } = total(list, key);
-    get(key === "h" ? "hours" : "income").textContent =
+    setValue(
+      get(key === "h" ? "hours" : "income"),
       value === null && key === "h" && list.length
         ? "Часы не заполнены"
-        : format(value, key);
+        : format(value, key),
+    );
     const note = get(key + "n");
     note.textContent = miss
       ? (stats ? "Пропусков " : "Пропущено значений — ") + formatNumber(miss, 0)
@@ -505,6 +678,10 @@ function render() {
     (bad.length ? "Проверьте значения в строках " + bad.join(", ") : "");
   get("warning").title = get("warning").textContent;
   get("empty").textContent = list.length ? "" : "Нет записей за месяц";
+  const from =
+    stats && (change === "metric" || !change)
+      ? positions([...table.tBodies[0].rows, ...get("legend").children])
+      : null;
   for (const part of table.children) part.replaceChildren();
   tableFrame.hidden = !list.length;
   scroll.setAttribute(
@@ -519,6 +696,7 @@ function render() {
     tableFilter = filter;
   }
   scrollEdges();
+  animateView(change, direction, from);
 }
 // Получает снимок с домена панели без кеширования браузером.
 async function download() {
@@ -584,6 +762,7 @@ async function refresh() {
   busy = true;
   attempt = Date.now();
   get("refresh").disabled = true;
+  if (motion.matches) get("refresh").classList.add("spinning");
   try {
     const data = await (location.protocol === "file:"
       ? localDownload()
@@ -600,8 +779,10 @@ async function refresh() {
       (e instanceof TypeError
         ? "Проверьте подключение к интернету."
         : e.message);
-    if (!snapshot)
+    if (!snapshot) {
       get("empty").textContent = "Повторите загрузку кнопкой «Обновить»";
+      get("empty").classList.remove("loading");
+    }
   } finally {
     busy = false;
     get("refresh").disabled = false;
@@ -627,6 +808,10 @@ if (location.hash === "#source" && parent !== window) {
   document.addEventListener("touchstart", startSwipe, { passive: true });
   document.addEventListener("touchmove", swipeRows, { passive: false });
   window.addEventListener("resize", resizeMonths);
+  window.addEventListener("resize", resizeGliders);
+  get("refresh").addEventListener("animationiteration", () => {
+    if (!busy) get("refresh").classList.remove("spinning");
+  });
   const tableSize = new ResizeObserver(scrollEdges);
   for (const target of [scroll, table, table.tHead, table.tFoot])
     tableSize.observe(target);
