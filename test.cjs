@@ -192,6 +192,14 @@ async function checkMonthPreviews(p) {
   const article = p.locator("article");
   const heading = p.locator("#title");
   const person = heading.locator(".title-person");
+  // Дожидается окончания анимации подложки при перемещении курсора.
+  const personOpacity = (opacity) =>
+    p.waitForFunction(
+      (opacity) =>
+        getComputedStyle(document.querySelector(".title-person"), "::before")
+          .opacity === opacity,
+      opacity,
+    );
   await preview.waitFor({ state: "hidden" });
   const before = await article.boundingBox();
   const personBefore = await person.boundingBox();
@@ -199,13 +207,12 @@ async function checkMonthPreviews(p) {
   await heading.hover({
     position: { x: headingBounds.width - 4, y: headingBounds.height / 2 },
   });
-  await p.waitForFunction(
-    () =>
-      getComputedStyle(document.querySelector(".title-person"), "::before")
-        .opacity === "1",
-  );
+  await personOpacity("1");
   assert.deepEqual(await person.boundingBox(), personBefore);
+  await p.locator("h1").hover();
+  await personOpacity("0");
   await december.hover();
+  await personOpacity("1");
   await p.waitForFunction(() =>
     [...document.querySelectorAll(".month-preview")].every(
       (preview) => preview.offsetHeight === 42,
@@ -223,19 +230,21 @@ async function checkMonthPreviews(p) {
     "Задач: 0",
     "Доход: 0 ₽",
   ]);
-  for (const [month, zero] of [[december, false], [january, true]]) {
-    assert.ok(
-      await month.locator(".month-preview > span").evaluateAll((entries, zero) =>
-        entries.every(({ firstElementChild, lastElementChild }) =>
-          (getComputedStyle(firstElementChild).color ===
-            getComputedStyle(lastElementChild).color) === zero,
-        ), zero,
-      ),
-    );
-  }
+  const [label, positive, zero] = await Promise.all([
+    preview.locator(".month-label"),
+    preview.locator(".month-value"),
+    january.locator(".month-zero"),
+  ].map((text) => text.first().evaluate((span) => {
+    const { color, fontWeight } = getComputedStyle(span);
+    return { color, fontWeight };
+  })));
+  assert.equal(new Set([label.color, positive.color, zero.color]).size, 3);
+  assert.ok(Number(positive.fontWeight) > Number(zero.fontWeight));
   assert.equal(await preview.isVisible(), true);
+  await personOpacity("1");
   await p.locator("h1").hover();
   await preview.waitFor({ state: "hidden" });
+  await personOpacity("0");
   assert.deepEqual(await article.boundingBox(), before);
 }
 // Проверяет карточки, диаграмму, навигацию по месяцам и связь легенды со сводной таблицей.

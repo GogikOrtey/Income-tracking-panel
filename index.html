@@ -212,7 +212,8 @@ button:disabled {
   transition: opacity 180ms ease, transform 180ms ease;
   pointer-events: none;
 }
-#title:hover .title-person::before {
+#title:hover .title-person::before,
+section:has(#months:hover, #months button:focus-visible) .title-person::before {
   opacity: 1;
   transform: scale(1);
 }
@@ -271,8 +272,19 @@ button:disabled {
 .month-preview > span:first-child {
   padding-top: 6px;
 }
-.month-preview :is(.month-label, .month-zero) {
-  color: #5b6675;
+.month-preview .month-label {
+  color: #485464;
+}
+.month-preview .month-value {
+  color: #14243b;
+  font-weight: 650;
+}
+#months .active .month-value:not(.month-zero) {
+  color: #0e56ae;
+}
+.month-preview .month-zero {
+  color: #5f6b7b;
+  font-weight: 400;
 }
 @media (prefers-reduced-motion: reduce) {
   .title-person::before {
@@ -1291,7 +1303,7 @@ function monthPreview(rows) {
     entry.append(
       element("span", label, "month-label"),
       " ",
-      element("span", value, isZero ? "month-zero" : ""),
+      element("span", value, isZero ? "month-value month-zero" : "month-value"),
     );
     preview.append(entry);
   }

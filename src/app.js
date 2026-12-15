@@ -90,7 +90,7 @@ function monthPreview(rows) {
     entry.append(
       element("span", label, "month-label"),
       " ",
-      element("span", value, isZero ? "month-zero" : ""),
+      element("span", value, isZero ? "month-value month-zero" : "month-value"),
     );
     preview.append(entry);
   }
