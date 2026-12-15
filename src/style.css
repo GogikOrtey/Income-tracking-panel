@@ -529,10 +529,16 @@ body:has(.stats) nav a.active {
   min-width: 0;
   color: #0d182d;
 }
+.stats .cards:has(small:not(:empty)) > div {
+  grid-template-rows: auto auto minmax(1.2em, auto);
+}
+.stats .cards > div > span {
+  font-weight: 500;
+}
 .stats .cards .stat-icon {
   display: block;
   grid-row: 1 / span 3;
-  width: 35px;
+  width: 38px;
   height: auto;
   color: #3088f5;
   fill: none;
@@ -557,6 +563,7 @@ body:has(.stats) nav a.active {
 .stats .table-panel {
   min-width: 0;
   min-height: 0;
+  padding-block: 18px;
 }
 .stat-panel:not([hidden]) {
   display: flex;
@@ -564,21 +571,23 @@ body:has(.stats) nav a.active {
 }
 .stats .insights h3 {
   margin: 0;
+  font-size: clamp(15px, 1.25vw, 18px);
+  line-height: 1.25;
   color: #0d182d;
 }
 .chart-heading {
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 6px 12px;
   flex-shrink: 0;
 }
 .chart-switch button {
-  padding: 3px 8px;
+  padding: 5px 10px;
   color: #405673;
   background: #eff3f9;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: 14px;
 }
 .chart-switch button[aria-pressed="true"] {
   color: #005fcf;
@@ -588,15 +597,16 @@ body:has(.stats) nav a.active {
 .chart-body {
   flex: 1;
   min-height: min(228px, 30dvh);
-  margin-top: 12px;
+  margin-top: 10px;
   container-type: size;
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: clamp(14px, 2vw, 26px);
 }
 #donut {
   position: relative;
-  flex: 0 1 min(57%, 100cqh, 250px);
+  flex: 0 0 min(52%, 100cqh, 290px);
   min-width: 0;
   aspect-ratio: 1;
   container-type: inline-size;
@@ -615,35 +625,35 @@ body:has(.stats) nav a.active {
 #ring-labels span {
   position: absolute;
   translate: -50% -50%;
-  font-size: clamp(8px, 5.3cqw, 13px);
+  font-size: clamp(8px, 6cqw, 16px);
   color: white;
   font-weight: 700;
   text-shadow: 0 1px 3px #16264565;
 }
 .ring-center {
   position: absolute;
-  inset: 25%;
+  inset: 25% 21.5%;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   text-align: center;
-  font-size: clamp(9px, 5cqw, 13px);
+  font-size: clamp(9px, 5.5cqw, 14px);
   line-height: 1.25;
   color: #526785;
 }
 .ring-center strong {
   display: block;
   margin-bottom: 4px;
-  font-size: clamp(10px, 8cqw, 20px);
+  font-size: clamp(10px, 8.3cqw, 24px);
   color: #0d182d;
   overflow-wrap: anywhere;
 }
 .chart-key {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   color: #405673;
-  font-size: 13px;
+  font-size: 15px;
 }
 #legend {
   display: grid;
@@ -682,12 +692,15 @@ body:has(.stats) nav a.active {
 #note {
   margin: 8px 0 0;
   color: #526785;
-  font-size: 12px;
+  font-size: 13px;
 }
 .stats .table-panel .table-frame {
   margin-top: 12px;
   border-radius: 8px;
   overflow: hidden;
+}
+.stats table {
+  font-size: 15px;
 }
 .stats :is(th, td) {
   min-width: 0;
@@ -707,6 +720,7 @@ body:has(.stats) nav a.active {
 }
 .stat-missing {
   color: #526785;
+  font-size: 0.85em;
   font-weight: 400;
 }
 .stat-missing::before {
@@ -723,12 +737,16 @@ body:has(.stats) nav a.active {
   background: rgb(218 229 242 / 66%);
 }
 .stats tfoot td:nth-child(3) {
+  font-size: 1.07em;
   color: #006bdc;
 }
 .stats .insights:has(#chart[hidden]) {
   grid-template-columns: minmax(0, 1fr);
 }
 @media (max-width: 850px) {
+  .stats table {
+    font-size: 14px;
+  }
   main {
     grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
     gap: 8px;
@@ -828,7 +846,7 @@ body:has(.stats) nav a.active {
     overflow-wrap: anywhere;
   }
 }
-@media (max-width: 850px) {
+@media (max-width: 700px) {
   .stats .insights {
     grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   }
@@ -838,9 +856,10 @@ body:has(.stats) nav a.active {
   .chart-body {
     container-type: normal;
     min-height: 0;
+    justify-content: flex-start;
   }
   #donut {
-    flex-basis: min(42%, 19dvh, 170px);
+    flex-basis: min(42%, 15dvh, 150px);
   }
 }
 @media (max-width: 520px) {
@@ -855,8 +874,14 @@ body:has(.stats) nav a.active {
   .header-actions #refresh span {
     display: none;
   }
+  main.stats {
+    padding-block: 10px;
+  }
+  .stats #title {
+    font-size: 16px;
+  }
   .stats .month-bar {
-    margin-bottom: 8px;
+    margin-bottom: 6px;
   }
   .month-step {
     height: calc(1.45em + 14px);
@@ -864,16 +889,19 @@ body:has(.stats) nav a.active {
   .stats .cards > div {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    padding-inline: 6px;
+    padding: 8px 6px;
   }
   .stats .cards > div:first-child {
-    flex-grow: 1.05;
+    flex-grow: 0.95;
   }
   .stats .cards > div:nth-child(2) {
-    flex-grow: 1.35;
+    flex-grow: 1.26;
   }
-  .stats .cards > div:nth-child(3) {
-    flex-grow: 0.85;
+  .stats .cards > div > span {
+    font-size: 12px;
+  }
+  .stats .cards strong {
+    font-size: clamp(16px, 4.6vw, 20px);
   }
   .stats .cards .stat-icon {
     display: none;
@@ -890,23 +918,35 @@ body:has(.stats) nav a.active {
     margin-top: 8px;
   }
   .stats table {
+    font-size: 13px;
     table-layout: fixed;
   }
-  .stats th:is(:first-child, :nth-child(3)) {
+  .stats th:first-child {
     width: 29.5%;
   }
   .stats th:nth-child(2) {
-    width: 26%;
+    width: 25%;
+  }
+  .stats th:nth-child(3) {
+    width: 29%;
   }
   .stats :is(th, td) {
     padding-inline: 5px;
   }
+  .stats td .person-dot {
+    width: 0.65em;
+    height: 0.65em;
+    margin-right: 0.35em;
+  }
   :is(th, td) {
     padding-block: 8px;
   }
+  .stats :is(th, td) {
+    padding-block: 6px;
+  }
   .stat-missing {
     display: block;
-    font-size: 10px;
+    font-size: 11px;
   }
   .stat-missing::before {
     content: none;
@@ -914,17 +954,24 @@ body:has(.stats) nav a.active {
   #donut {
     flex-basis: min(38%, 13dvh, 94px);
   }
+  .chart-body {
+    gap: 12px;
+  }
   #ring-labels span {
     font-size: 8px;
   }
   .ring-center strong {
-    font-size: clamp(10px, 8cqw, 14px);
+    font-size: clamp(8px, 9.3cqw, 14px);
   }
   #legend {
     gap: 4px;
   }
   .chart-key {
-    font-size: 11px;
+    font-size: 13px;
+  }
+  .chart-switch button {
+    padding: 4px 6px;
+    font-size: 13px;
   }
   .stats .chart-heading {
     gap: 5px;
@@ -932,6 +979,7 @@ body:has(.stats) nav a.active {
   .stats .chart-heading h3 {
     flex: 1;
     min-width: 145px;
+    font-size: 14px;
   }
 }
 @media (max-width: 420px) {

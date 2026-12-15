@@ -250,24 +250,37 @@ async function checkLayout(p) {
     assert.match(await p.locator("tfoot").innerText(), /6\s000/);
     for (const width of [1280, 360]) {
       await p.setViewportSize({ width, height: width === 1280 ? 1000 : 720 });
-      const fontStyles = await p.evaluate(() =>
-        [
-          "h1",
-          "#title",
-          "nav a",
-          "#months button",
-          "#income-label",
-          "#income",
-          "table",
-        ].map((selector) => {
-          const { fontSize, fontFamily, lineHeight } = getComputedStyle(
-            document.querySelector(selector),
-          );
-          return [fontSize, fontFamily, lineHeight];
-        }),
+      const sharedSelectors = ["h1", "nav a", "#months button"];
+      if (width === 1280) sharedSelectors.push("#title", "#income-label", "#income");
+      const fontStyles = await p.evaluate(
+        (selectors) =>
+          selectors.map((selector) => {
+            const { fontSize, fontFamily, lineHeight } = getComputedStyle(
+              document.querySelector(selector),
+            );
+            return [fontSize, fontFamily, lineHeight];
+          }),
+        sharedSelectors,
       );
       if (hash === "#details") typography.set(width, fontStyles);
       else assert.deepEqual(fontStyles, typography.get(width));
+      const tableSize = await p.locator("table").evaluate(
+        (node) => getComputedStyle(node).fontSize,
+      );
+      assert.equal(
+        tableSize,
+        hash === "#stats" && width === 1280 ? "15px" : "13px",
+      );
+      if (hash === "#stats" && width === 360) {
+        assert.ok(
+          await p.locator(".scroll").evaluate((node) => {
+            const { tHead, tFoot } = node.querySelector("table");
+            return (
+              node.clientHeight - tHead.offsetHeight - tFoot.offsetHeight >= 32
+            );
+          }),
+        );
+      }
       await frame.evaluate(
         (node) => (node.querySelector(".scroll").scrollTop = 0),
       );
