@@ -1,7 +1,22 @@
 <!doctype html>
-<!-- Шаблон начислений и статистики команды с общей шапкой, фильтром месяца и таблицей. Сборка встраивает стили, иконку и код в HTML. -->
+<!-- Шаблон начислений и статистики команды с общей шапкой, меню настроек, фильтром месяца и таблицей. Сборка встраивает стили, иконку и код в HTML. -->
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Доходы команды</title><!--FAVICON--><style>/*STYLE*/</style></head>
-<body><header><h1><!--BRAND-->Доходы команды</h1><nav aria-label="Вкладки"><a href="#details">По сотрудникам</a><a href="#stats">Общая статистика</a></nav><div class="header-actions"><div class="data-status"><span id="status" role="status" aria-describedby="updated">Загрузка…</span><div id="updated" role="tooltip" hidden></div></div><button id="refresh" aria-label="Обновить данные" title="Обновить данные"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M5.2 9a7.5 7.5 0 0 1 12.2-3L20 10M4 14l2.6 4A7.5 7.5 0 0 0 18.8 15"/></svg><span>Обновить</span></button></div></header>
+<body><header><h1><!--BRAND-->Доходы команды</h1><nav aria-label="Вкладки"><a href="#details">По сотрудникам</a><a href="#stats">Общая статистика</a></nav><div class="header-actions"><div class="data-status"><span id="status" role="status" aria-describedby="updated">Загрузка…</span><div id="updated" role="tooltip" hidden></div></div><button id="refresh" aria-label="Обновить данные" title="Обновить данные"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M5.2 9a7.5 7.5 0 0 1 12.2-3L20 10M4 14l2.6 4A7.5 7.5 0 0 0 18.8 15"/></svg><span>Обновить</span></button>
+<div class="settings">
+  <button id="settings-toggle" type="button" aria-label="Настройки" aria-expanded="false" aria-controls="settings-panel">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M10 3h4l.6 2.4 1.5.9 2.4-.7 2 3.4-1.7 2v2l1.7 2-2 3.4-2.4-.7-1.5.9L14 21h-4l-.6-2.4-1.5-.9-2.4.7-2-3.4 1.7-2v-2L3.5 9l2-3.4 2.4.7 1.5-.9z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </svg>
+  </button>
+  <div id="settings-panel" hidden>
+    <label class="settings-option">
+      <span>Анимации включены</span>
+      <input type="checkbox" role="switch" checked>
+      <span class="settings-switch" aria-hidden="true"></span>
+    </label>
+  </div>
+</div></div></header>
 <main><aside><div id="staff"><h3>Сотрудники</h3><div id="people"></div></div></aside>
 <section><div class="month-bar"><button id="previous-month" class="month-step" aria-label="Предыдущий месяц" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="months" aria-label="Месяц"></div><button id="next-month" class="month-step" aria-label="Следующий месяц" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><article><h2 id="title"></h2>
 <div class="cards">

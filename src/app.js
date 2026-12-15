@@ -1,4 +1,4 @@
-// Управляет фильтрами, итогами, диаграммой, прокруткой и подсказками. Для file:// получает снимок данных через страницу сервиса на HTTPS.
+// Управляет фильтрами, итогами, диаграммой, прокруткой, подсказками и меню настроек. Для file:// получает снимок данных через страницу сервиса на HTTPS.
 // После перерисовки Web Animations API анимирует итоговый DOM. Горизонтальные полосы скрыты до завершения смены экрана. При prefers-reduced-motion эффекты отключаются.
 const site = "https://truebot.pro/workspace/income/";
 const storageKey = "income-filters";
@@ -780,6 +780,25 @@ function statusView() {
     updated.hidden = false;
   }
 }
+// Открывает меню настроек и закрывает его повторным нажатием, кликом снаружи или Escape.
+function bindSettings() {
+  const toggle = get("settings-toggle");
+  const panel = get("settings-panel");
+  // Синхронизирует видимость панели с состоянием кнопки для экранного диктора.
+  function setOpen(open) {
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+  }
+  toggle.onclick = () => setOpen(panel.hidden);
+  document.addEventListener("click", (event) => {
+    if (!panel.hidden && !toggle.parentElement.contains(event.target)) setOpen(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || panel.hidden) return;
+    setOpen(false);
+    toggle.focus();
+  });
+}
 // Обновляет состояние атомарно и сохраняет последний успешный ответ при ошибках.
 async function refresh() {
   if (busy) return;
@@ -818,6 +837,7 @@ if (location.hash === "#source" && parent !== window) {
     .then((data) => parent.postMessage(data, "*"))
     .catch(() => parent.postMessage(null, "*"));
 } else {
+  bindSettings();
   scroll.addEventListener("scroll", scrollEdges);
   document.addEventListener("pointerover", showMissingTooltip);
   document.addEventListener("pointerout", leaveMissingTooltip);
