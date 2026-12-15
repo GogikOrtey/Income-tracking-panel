@@ -3517,23 +3517,23 @@ function cancelViewAnimations() {
   for (const animation of document.getAnimations())
     if (animation.id === "income-modern" || animation.id === "income-update") animation.cancel();
 }
-// Запускает конфетти вверх от кнопки в сторону центра окна. Библиотека рисует частицы поверх страницы и удаляет холст после падения.
+// Одновременно запускает конфетти из нижних углов в сторону центра. Библиотека рисует частицы на общем холсте и удаляет его после падения.
 function celebrate(event) {
   if (!motion.matches) return;
   const { x, y, width, height } = event.currentTarget.getBoundingClientRect();
-  fireConfetti({
-    origin: {
-      x: (x + width / 2) / root.clientWidth,
-      y: (y + height / 2) / root.clientHeight,
-    },
-    angle: root.clientWidth < 600 ? 108 : 125,
+  const rightX = (x + width / 2) / root.clientWidth;
+  const originY = (y + height / 2) / root.clientHeight;
+  const angle = root.clientWidth < 600 ? 108 : 125;
+  const options = {
     spread: 60,
     startVelocity: Math.min(95, Math.max(50, root.clientHeight / 10)),
     particleCount: 100,
     gravity: 1.15,
     ticks: 150,
     zIndex: 21,
-  });
+  };
+  fireConfetti({ ...options, origin: { x: rightX, y: originY }, angle });
+  fireConfetti({ ...options, origin: { x: 1 - rightX, y: originY }, angle: 180 - angle });
 }
 // Применяет выбранный набор к стилям, индикатору обновления и кнопке конфетти.
 function applyMotionMode() {

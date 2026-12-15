@@ -139,7 +139,7 @@ async function checkMotion(p) {
   await p.click("#byM");
   await settle(p);
 }
-// Проверяет запуск и уборку конфетти, положение кнопки и неизменность раскладки.
+// Проверяет одновременный запуск конфетти из двух углов, уборку холста и неизменность раскладки.
 async function checkConfetti(p) {
   await settle(p);
   const button = p.getByRole("button", { name: "Запустить конфетти" });
@@ -159,12 +159,19 @@ async function checkConfetti(p) {
   });
   assert.deepEqual(after, before);
   assert.equal(await canvas.evaluate((node) => getComputedStyle(node).pointerEvents), "none");
-  await p.waitForFunction(() => {
+  const firstFrame = await p.waitForFunction(() => {
     const canvas = document.querySelector("body > canvas");
     if (!canvas) return false;
-    const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
-    return pixels.some((channel, index) => index % 4 === 3 && channel > 0);
+    const context = canvas.getContext("2d");
+    const strip = Math.floor(canvas.width / 4);
+    const painted = [0, canvas.width - strip].map((x) =>
+      context.getImageData(x, 0, strip, canvas.height).data.some(
+        (channel, index) => index % 4 === 3 && channel > 0,
+      ),
+    );
+    return painted.includes(true) && painted;
   });
+  assert.deepEqual(await firstFrame.jsonValue(), [true, true]);
   await canvas.waitFor({ state: "detached" });
 
   await p.emulateMedia({ reducedMotion: "reduce" });
