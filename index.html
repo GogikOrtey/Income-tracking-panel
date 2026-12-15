@@ -93,6 +93,7 @@ h3 {
   height: 22px;
   margin: 0;
   opacity: 0;
+  cursor: inherit;
 }
 .settings-switch {
   display: flex;
@@ -102,6 +103,7 @@ h3 {
   padding: 3px;
   border-radius: 999px;
   background: #e6ebf2;
+  pointer-events: none;
   transition: background-color 180ms ease;
 }
 .settings-switch::before {
@@ -1373,52 +1375,6 @@ body:has(.stats) nav .glider {
     background-position: 0 0;
   }
 }
-header {
-  animation: drop-in 600ms var(--ease-out) backwards;
-}
-main {
-  animation: fade-in 500ms 120ms backwards;
-}
-.brand g rect {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: bar-rise 800ms var(--spring) 200ms backwards;
-}
-.brand g rect:nth-child(2) {
-  animation-delay: 300ms;
-}
-.brand g rect:nth-child(3) {
-  animation-delay: 400ms;
-}
-h1:hover .brand g rect {
-  animation:
-    bar-rise 800ms var(--spring) 200ms backwards,
-    bar-bounce 650ms var(--ease-out);
-}
-h1:hover .brand g rect:nth-child(2) {
-  animation-delay: 300ms, 70ms;
-}
-h1:hover .brand g rect:nth-child(3) {
-  animation-delay: 400ms, 140ms;
-}
-#status::before {
-  animation: pulse-wait 1.4s ease-out infinite;
-}
-#status.ok::before {
-  animation: pulse-ok 2.6s ease-out infinite;
-}
-a,
-button {
-  transition:
-    background-color 200ms,
-    color 200ms,
-    box-shadow 200ms,
-    transform 160ms var(--ease-out);
-}
-a:active,
-button:active:not(:disabled) {
-  transform: scale(0.96);
-}
 .glider {
   position: absolute;
   z-index: 0;
@@ -1426,105 +1382,202 @@ button:active:not(:disabled) {
   left: 0;
   border-radius: 8px;
   pointer-events: none;
-  transition:
-    transform 450ms var(--spring),
-    width 450ms var(--spring),
-    height 450ms var(--spring),
-    background-color 300ms;
-}
-.glider.instant {
-  transition: none;
-}
-.header-actions #refresh svg,
-.month-step svg {
-  transition: transform 400ms var(--ease-out);
 }
 #settings-toggle svg {
   transition: transform 450ms var(--ease-out);
-}
-#refresh.spinning:disabled {
-  opacity: 0.8;
-  cursor: progress;
-}
-#refresh.spinning svg {
-  animation: spin 800ms cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-}
-.cards > .stats-only {
-  transition:
-    transform 300ms var(--ease-out),
-    box-shadow 300ms var(--ease-out);
-}
-.stats .cards .stat-icon > * {
-  stroke-dasharray: 200;
-  animation: draw 1100ms var(--ease-out) 250ms backwards;
-}
-.stats .cards > div:nth-child(2) .stat-icon > * {
-  animation-delay: 330ms;
-}
-.stats .cards > div:nth-child(3) .stat-icon > * {
-  animation-delay: 410ms;
-}
-.person-dot,
-#legend li::before {
-  transition:
-    transform 260ms var(--spring),
-    box-shadow 260ms;
-}
-#people .active .person-dot {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--person-color) 30%, transparent);
-}
-#legend li {
-  transition: transform 260ms var(--ease-out);
-}
-td {
-  transition: background-color 180ms;
 }
 @media (hover: hover) {
   #settings-toggle:hover svg {
     transform: rotate(120deg);
   }
-  .header-actions #refresh:hover:not(:disabled) svg {
-    transform: rotate(-40deg);
+}
+#people .active .person-dot {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--person-color) 30%, transparent);
+}
+.modern-motion {
+  header {
+    animation: drop-in 600ms var(--ease-out) backwards;
   }
-  #previous-month:hover:not(:disabled) svg {
-    transform: translateX(-2px);
+  main {
+    animation: fade-in 500ms 120ms backwards;
   }
-  #next-month:hover:not(:disabled) svg {
-    transform: translateX(2px);
+  .brand g rect {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: bar-rise 800ms var(--spring) 200ms backwards;
   }
-  .cards > .stats-only:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 24px #2337551a;
+  .brand g rect:nth-child(2) {
+    animation-delay: 300ms;
   }
-  #people button:hover .person-dot {
-    transform: scale(1.3);
+  .brand g rect:nth-child(3) {
+    animation-delay: 400ms;
   }
-  #legend li:hover {
-    transform: translateX(3px);
+  h1:hover .brand g rect {
+    animation:
+      bar-rise 800ms var(--spring) 200ms backwards,
+      bar-bounce 650ms var(--ease-out);
   }
-  #legend li:hover::before {
-    transform: scale(1.15);
+  h1:hover .brand g rect:nth-child(2) {
+    animation-delay: 300ms, 70ms;
   }
-  tbody tr:not(.group, .sum):hover > td {
-    background: #f3f8ff;
+  h1:hover .brand g rect:nth-child(3) {
+    animation-delay: 400ms, 140ms;
+  }
+  #status::before {
+    animation: pulse-wait 1.4s ease-out infinite;
+  }
+  #status.ok::before {
+    animation: pulse-ok 2.6s ease-out infinite;
+  }
+  a,
+  button {
+    transition:
+      background-color 200ms,
+      color 200ms,
+      box-shadow 200ms,
+      transform 160ms var(--ease-out);
+  }
+  a:active,
+  button:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+  .glider {
+    transition:
+      transform 450ms var(--spring),
+      width 450ms var(--spring),
+      height 450ms var(--spring),
+      background-color 300ms;
+  }
+  .glider.instant {
+    transition: none;
+  }
+  .header-actions #refresh svg,
+  .month-step svg {
+    transition: transform 400ms var(--ease-out);
+  }
+  #refresh.spinning:disabled {
+    opacity: 0.8;
+    cursor: progress;
+  }
+  #refresh.spinning svg {
+    animation: spin 800ms cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  }
+  .cards > .stats-only {
+    transition:
+      transform 300ms var(--ease-out),
+      box-shadow 300ms var(--ease-out);
+  }
+  .stats .cards .stat-icon > * {
+    stroke-dasharray: 200;
+    animation: draw 1100ms var(--ease-out) 250ms backwards;
+  }
+  .stats .cards > div:nth-child(2) .stat-icon > * {
+    animation-delay: 330ms;
+  }
+  .stats .cards > div:nth-child(3) .stat-icon > * {
+    animation-delay: 410ms;
+  }
+  .person-dot,
+  #legend li::before {
+    transition:
+      transform 260ms var(--spring),
+      box-shadow 260ms;
+  }
+  #legend li {
+    transition: transform 260ms var(--ease-out);
+  }
+  td {
+    transition: background-color 180ms;
+  }
+  @media (hover: hover) {
+    .header-actions #refresh:hover:not(:disabled) svg {
+      transform: rotate(-40deg);
+    }
+    #previous-month:hover:not(:disabled) svg {
+      transform: translateX(-2px);
+    }
+    #next-month:hover:not(:disabled) svg {
+      transform: translateX(2px);
+    }
+    .cards > .stats-only:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 24px #2337551a;
+    }
+    #people button:hover .person-dot {
+      transform: scale(1.3);
+    }
+    #legend li:hover {
+      transform: translateX(3px);
+    }
+    #legend li:hover::before {
+      transform: scale(1.15);
+    }
+    tbody tr:not(.group, .sum):hover > td {
+      background: #f3f8ff;
+    }
+  }
+  .missing-tooltip:not([hidden]) {
+    animation: pop-in 180ms var(--ease-out);
+  }
+  #error:not(:empty),
+  #warning:not(:empty),
+  #empty:not(:empty),
+  #note:not(:empty) {
+    animation: drop-in 400ms var(--ease-out) backwards;
+  }
+  #empty.loading {
+    animation: shimmer 1.8s linear infinite;
   }
 }
-.missing-tooltip:not([hidden]) {
-  animation: pop-in 180ms var(--ease-out);
+
+/* Короткие переходы из add; общие стили меню и компоновки остаются выше. */
+.classic-motion {
+  @media (hover: hover) {
+    tbody > tr:not(.group, .sum):hover {
+      background-color: #edf4fe;
+    }
+    body:has(.stats) nav a:not(.active):hover,
+    .chart-switch button:not([aria-pressed="true"]):hover {
+      background-color: #e8f2ff;
+    }
+    button:not(:disabled):active,
+    nav a:active {
+      box-shadow: inset 0 0 0 2px #4f9bff66;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body,
+    header,
+    nav a,
+    button,
+    tbody > tr:not(.group, .sum),
+    #status {
+      transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+    }
+    .month-step svg {
+      transition: translate 180ms ease;
+    }
+    @media (hover: hover) {
+      #previous-month:not(:disabled):hover svg {
+        translate: -2px;
+      }
+      #next-month:not(:disabled):hover svg {
+        translate: 2px;
+      }
+    }
+    #refresh:disabled svg {
+      animation: refresh-spin 720ms linear infinite;
+    }
+    .missing-tooltip:not([hidden]) {
+      animation: tooltip-in 150ms ease-out;
+    }
+  }
 }
-#error:not(:empty),
-#warning:not(:empty),
-#empty:not(:empty),
-#note:not(:empty) {
-  animation: drop-in 400ms var(--ease-out) backwards;
+@keyframes refresh-spin {
+  to { transform: rotate(1turn); }
 }
-#empty.loading {
-  width: fit-content;
-  color: transparent;
-  background: linear-gradient(100deg, #7d8ba0 40%, #d5dde9 50%, #7d8ba0 60%) 0 0 / 300% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  animation: shimmer 1.8s linear infinite;
+@keyframes tooltip-in {
+  from { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -1557,7 +1610,7 @@ td {
   <div id="settings-panel" hidden>
     <label class="settings-option">
       <span>Анимации включены</span>
-      <input type="checkbox" role="switch" checked>
+      <input id="animations-enabled" type="checkbox" role="switch" checked>
       <span class="settings-switch" aria-hidden="true"></span>
     </label>
   </div>
@@ -1684,9 +1737,10 @@ function total(rows, key) {
 if (typeof module !== "undefined") module.exports = { decode, total, numeric };
 ;
 // Управляет фильтрами, итогами, диаграммой, прокруткой, подсказками и меню настроек. Для file:// получает снимок данных через страницу сервиса на HTTPS.
-// После перерисовки Web Animations API анимирует итоговый DOM. Горизонтальные полосы скрыты до завершения смены экрана. При prefers-reduced-motion эффекты отключаются.
+// После перерисовки Web Animations API запускает текущие или прежние переходы по настройке браузера. Системное уменьшение движения отключает оба набора.
 const site = "https://truebot.pro/workspace/income/";
 const storageKey = "income-filters";
+const animationKey = "income-animations";
 const personColors = new Map([
   ["алексей", "#6ed293"],
   ["георгий", "#5aa7fc"],
@@ -1708,11 +1762,15 @@ let selected = {},
   view;
 const motion = matchMedia("(prefers-reduced-motion: no-preference)");
 const root = document.documentElement;
-let scrollTransition = 0, manualRefresh;
+const cardValues = [...document.querySelectorAll(".cards strong")];
+let classicMotion = false, scrollTransition = 0, manualRefresh;
 const easeOut = "cubic-bezier(.22, 1, .36, 1)",
   spring = "cubic-bezier(.34, 1.45, .64, 1)";
 try {
   selected = JSON.parse(localStorage.getItem(storageKey)) || {};
+} catch {}
+try {
+  classicMotion = localStorage.getItem(animationKey) === "off";
 } catch {}
 if (typeof selected !== "object") selected = {};
 // Находит элемент шаблона.
@@ -1748,14 +1806,16 @@ function hideHorizontalScrollbars() {
   });
 }
 // Запускает анимацию узла, если пользователь не просил уменьшить движение. Используется всеми эффектами ниже.
-function play(node, keyframes, options) {
+function play(node, keyframes, options, id = "income-modern") {
   if (!motion.matches || !node?.animate) return;
-  return node.animate(keyframes, {
+  const animation = node.animate(keyframes, {
     duration: 460,
     easing: easeOut,
     fill: "backwards",
     ...options,
   });
+  animation.id = id;
+  return animation;
 }
 // Проявляет узел из заданного начального состояния в его обычный вид.
 function appear(node, from, options) {
@@ -1771,6 +1831,7 @@ function stagger(nodes, from, { delay = 0, step = 35, limit = 24, ...options } =
 function setValue(node, text) {
   if (node.textContent === text) return;
   node.textContent = text;
+  if (classicMotion) return;
   appear(
     node,
     { opacity: 0, transform: "translateY(.4em)", filter: "blur(4px)" },
@@ -1788,7 +1849,7 @@ function glide(box, active, instant = false) {
   }
   glider.hidden = !active?.offsetWidth;
   if (glider.hidden) return;
-  glider.classList.toggle("instant", instant);
+  glider.classList.toggle("instant", instant || classicMotion);
   glider.style.width = active.offsetWidth + "px";
   glider.style.height = active.offsetHeight + "px";
   glider.style.transform =
@@ -1890,6 +1951,58 @@ function animateView(change, direction, from) {
       [{ transform: "scale(.92)" }, { transform: "scale(1.04)" }, { transform: "none" }],
       { duration: 380, fill: "none" },
     );
+}
+// Запускает короткий переход из ветки add и отменяет прошлый переход этого узла.
+function playClassic(node, keyframes, duration, delay = 0) {
+  if (!motion.matches || document.hidden || !node) return;
+  for (const animation of node.getAnimations())
+    if (animation.id === "income-update") animation.cancel();
+  play(node, keyframes, { duration, delay, easing: "cubic-bezier(.2, .75, .25, 1)" }, "income-update");
+}
+// Воспроизводит переходы из add для вкладок, фильтров, изменившихся итогов и диаграммы.
+function animateClassic(change, previousValues, ringChanged) {
+  if (!motion.matches || document.hidden) return;
+  const screenChanged = change === "intro" || change === "tab";
+  const filterChanged = screenChanged || change === "month" || change === "person";
+  const indicatorChanged = change === "metric";
+  if (filterChanged) {
+    playClassic(get("title"), { opacity: [0.55, 1] }, 230);
+    if (screenChanged) {
+      for (const [index, value] of cardValues.entries()) {
+        if (index === 2 && !view.stats) continue;
+        const card = value.parentElement;
+        playClassic(card, { opacity: [0.35, 1] }, 300, index * 45);
+        if (view.stats) playClassic(card.querySelector(".stat-icon"),
+          { transform: ["translateY(4px) scale(.9)", "none"] }, 330, index * 45);
+      }
+      if (!view.stats) playClassic(get("staff"), { opacity: [0.35, 1] }, 280);
+    } else {
+      const filter = change === "month" ? "months" : "people";
+      playClassic(get(filter).querySelector(".active"), {
+        boxShadow: ["inset 0 0 0 2px #4f9bff99", "inset 0 0 0 2px #4f9bff00"],
+      }, 360);
+    }
+  }
+  if (!screenChanged) {
+    for (const [index, value] of cardValues.entries()) {
+      if ((index < 2 || view.stats) && value.textContent !== previousValues[index])
+        playClassic(value, { opacity: [0.45, 1], transform: ["translateY(3px)", "none"] }, 250);
+    }
+  }
+  if (filterChanged || indicatorChanged) {
+    if (tableFrame.hidden) playClassic(get("empty"), { opacity: [0.35, 1] }, 250);
+    else playClassic(table.tBodies[0], { opacity: [0.4, 1] }, 280);
+  }
+  if (!get("chart").hidden && (filterChanged || indicatorChanged || ringChanged)) {
+    const ring = get("ring");
+    playClassic(ring, ring.style.background
+      ? { "--sweep": ["0deg", "360deg"] }
+      : { opacity: [0.3, 1] }, 560);
+    playClassic(get("ring-labels"), { opacity: [0, 1] }, 210, 250);
+    playClassic(get("ring-total"), { opacity: [0.4, 1], transform: ["scale(.94)", "none"] }, 320);
+    for (const [index, item] of [...get("legend").children].entries())
+      playClassic(item, { opacity: [0.3, 1], transform: ["translateX(-4px)", "none"] }, 250, index * 45);
+  }
 }
 // Форматирует числа с пробелами между тысячами и русским десятичным разделителем.
 function formatNumber(value, maximumFractionDigits) {
@@ -2049,7 +2162,7 @@ function showChoice(box, button, center, smooth = false) {
   else if (active.left < track.left || active.right > track.right)
     left = active.left - track.left - 10;
   if (Math.abs(left) >= 1)
-    box.scrollBy({ left, behavior: smooth && motion.matches ? "smooth" : "instant" });
+    box.scrollBy({ left, behavior: smooth && motion.matches && !classicMotion ? "smooth" : "instant" });
 }
 // Возвращает выбранный месяц в центр календаря после изменения ширины окна.
 function resizeMonths() {
@@ -2305,6 +2418,8 @@ function render() {
   glide(document.querySelector("nav"), document.querySelector("nav a.active"));
   get("hours-label").textContent = stats ? "Всего часов" : "Отработано часов";
   if (!snapshot) return;
+  const previousValues = classicMotion ? cardValues.map((value) => value.textContent) : null;
+  const previousRing = get("ring").style.background;
   get("empty").classList.remove("loading");
   const { rows, bad, excluded } = snapshot;
   const now = new Date(),
@@ -2388,7 +2503,7 @@ function render() {
   get("warning").title = get("warning").textContent;
   get("empty").textContent = list.length ? "" : "Нет записей за месяц";
   const from =
-    stats && (change === "metric" || !change)
+    !classicMotion && stats && (change === "metric" || !change)
       ? positions([...table.tBodies[0].rows, ...get("legend").children])
       : null;
   for (const part of table.children) part.replaceChildren();
@@ -2405,7 +2520,8 @@ function render() {
     tableFilter = filter;
   }
   scrollEdges();
-  animateView(change, direction, from);
+  if (classicMotion) animateClassic(change, previousValues, previousRing !== get("ring").style.background);
+  else animateView(change, direction, from);
 }
 // Получает снимок с домена панели без кеширования браузером.
 async function download() {
@@ -2465,10 +2581,33 @@ function statusView() {
     updated.hidden = false;
   }
 }
-// Открывает меню настроек и закрывает его повторным нажатием, кликом снаружи или Escape.
+// Завершает переходы Web Animations обоих режимов при смене настройки движения.
+function cancelViewAnimations() {
+  for (const animation of document.getAnimations())
+    if (animation.id === "income-modern" || animation.id === "income-update") animation.cancel();
+}
+// Применяет выбранный набор к стилям и синхронизирует индикатор текущего обновления.
+function applyMotionMode() {
+  root.classList.toggle("classic-motion", classicMotion);
+  root.classList.toggle("modern-motion", !classicMotion);
+  get("refresh").classList.toggle("spinning", busy && !classicMotion && motion.matches);
+}
+// Связывает настройки с режимом анимаций и закрывает меню повторным нажатием, кликом снаружи или Escape.
 function bindSettings() {
   const toggle = get("settings-toggle");
   const panel = get("settings-panel");
+  const animations = get("animations-enabled");
+  animations.checked = !classicMotion;
+  applyMotionMode();
+  // Сохраняет выбор в браузере и применяет его сразу, без перерисовки данных.
+  animations.onchange = () => {
+    classicMotion = !animations.checked;
+    try {
+      localStorage.setItem(animationKey, classicMotion ? "off" : "on");
+    } catch {}
+    cancelViewAnimations();
+    applyMotionMode();
+  };
   // Синхронизирует видимость панели с состоянием кнопки для экранного диктора.
   function setOpen(open) {
     panel.hidden = !open;
@@ -2485,12 +2624,12 @@ function bindSettings() {
   });
 }
 // Обновляет состояние атомарно и сохраняет последний успешный ответ при ошибках.
-async function refresh() {
+async function refresh(manual = false) {
   if (busy) return;
   busy = true;
   attempt = Date.now();
   get("refresh").disabled = true;
-  if (motion.matches) get("refresh").classList.add("spinning");
+  if (motion.matches && !classicMotion) get("refresh").classList.add("spinning");
   try {
     const data = await (location.protocol === "file:"
       ? localDownload()
@@ -2515,6 +2654,8 @@ async function refresh() {
     busy = false;
     get("refresh").disabled = false;
     statusView();
+    if (manual && classicMotion && !failure)
+      playClassic(get("status"), { opacity: [0.45, 1] }, 320);
   }
 }
 if (location.hash === "#source" && parent !== window) {
@@ -2523,6 +2664,11 @@ if (location.hash === "#source" && parent !== window) {
     .catch(() => parent.postMessage(null, "*"));
 } else {
   bindSettings();
+  // Учитывает системное уменьшение движения, в том числе при смене настройки в открытой вкладке.
+  motion.addEventListener("change", () => {
+    if (!motion.matches) cancelViewAnimations();
+    applyMotionMode();
+  });
   scroll.addEventListener("scroll", scrollEdges);
   document.addEventListener("pointerover", showMissingTooltip);
   document.addEventListener("pointerout", leaveMissingTooltip);
@@ -2546,9 +2692,9 @@ if (location.hash === "#source" && parent !== window) {
     tableSize.observe(target);
   // Скрывает полосы от клика до загрузки и окончания вращения кнопки.
   get("refresh").onclick = () => {
-    const loading = refresh();
+    const loading = refresh(true);
     const spin = get("refresh").getAnimations({ subtree: true })
-      .find((animation) => animation.animationName === "spin");
+      .find((animation) => ["spin", "refresh-spin"].includes(animation.animationName));
     const updating = Promise.allSettled([loading, spin?.finished]);
     manualRefresh = updating;
     updating.then(() => {
@@ -2572,7 +2718,7 @@ if (location.hash === "#source" && parent !== window) {
   document.onvisibilitychange = () => {
     if (!document.hidden && Date.now() - attempt >= 60000) refresh();
   };
-  window.ononline = refresh;
+  window.ononline = () => refresh();
   setInterval(refresh, 60000);
   render();
   refresh();

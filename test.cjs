@@ -100,6 +100,44 @@ async function checkMotion(p) {
   await p.click("#previous-month");
   await p.emulateMedia({ reducedMotion: null });
   await settle(p);
+
+  const settings = p.getByRole("button", { name: "Настройки" });
+  const animations = p.getByRole("switch", { name: "Анимации включены" });
+  await settings.click();
+  assert.ok(await animations.isChecked());
+  await animations.uncheck();
+  assert.equal(await p.evaluate(() => localStorage.getItem("income-animations")), "off");
+  await p.keyboard.press("Escape");
+  const classic = await p.locator("#byH").evaluate((button) => {
+    button.click();
+    const ring = document.querySelector("#ring").getAnimations()
+      .find((animation) => animation.id === "income-update");
+    const body = document.querySelector("tbody").getAnimations()
+      .find((animation) => animation.id === "income-update");
+    return [ring?.effect.getTiming().duration, body?.effect.getTiming().duration,
+      getComputedStyle(document.querySelector("header")).animationName];
+  });
+  assert.deepEqual(classic, [560, 280, "none"]);
+
+  await p.reload();
+  await p.waitForSelector("#status.ok");
+  await settings.click();
+  assert.equal(await animations.isChecked(), false);
+  await p.keyboard.press("Escape");
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.click("#byH");
+  assert.equal(await count(), 0);
+  await p.click("#byM");
+  await p.emulateMedia({ reducedMotion: null });
+  await settings.click();
+  await animations.check();
+  await p.keyboard.press("Escape");
+  assert.equal(await p.evaluate(() => localStorage.getItem("income-animations")), "on");
+  await p.click("#byH");
+  assert.equal(await p.locator("#ring").evaluate((ring) => ring.getAnimations()
+    .find((animation) => animation.id === "income-modern")?.effect.getTiming().duration), 1000);
+  await p.click("#byM");
+  await settle(p);
 }
 // Проверяет итоги, цветовые метки, размеры таблицы, общий заголовок и подсказку статуса.
 async function checkDetails(p) {

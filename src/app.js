@@ -1,7 +1,8 @@
 // Управляет фильтрами, итогами, диаграммой, прокруткой, подсказками и меню настроек. Для file:// получает снимок данных через страницу сервиса на HTTPS.
-// После перерисовки Web Animations API анимирует итоговый DOM. Горизонтальные полосы скрыты до завершения смены экрана. При prefers-reduced-motion эффекты отключаются.
+// После перерисовки Web Animations API запускает текущие или прежние переходы по настройке браузера. Системное уменьшение движения отключает оба набора.
 const site = "https://truebot.pro/workspace/income/";
 const storageKey = "income-filters";
+const animationKey = "income-animations";
 const personColors = new Map([
   ["алексей", "#6ed293"],
   ["георгий", "#5aa7fc"],
@@ -23,11 +24,15 @@ let selected = {},
   view;
 const motion = matchMedia("(prefers-reduced-motion: no-preference)");
 const root = document.documentElement;
-let scrollTransition = 0, manualRefresh;
+const cardValues = [...document.querySelectorAll(".cards strong")];
+let classicMotion = false, scrollTransition = 0, manualRefresh;
 const easeOut = "cubic-bezier(.22, 1, .36, 1)",
   spring = "cubic-bezier(.34, 1.45, .64, 1)";
 try {
   selected = JSON.parse(localStorage.getItem(storageKey)) || {};
+} catch {}
+try {
+  classicMotion = localStorage.getItem(animationKey) === "off";
 } catch {}
 if (typeof selected !== "object") selected = {};
 // Находит элемент шаблона.
@@ -63,14 +68,16 @@ function hideHorizontalScrollbars() {
   });
 }
 // Запускает анимацию узла, если пользователь не просил уменьшить движение. Используется всеми эффектами ниже.
-function play(node, keyframes, options) {
+function play(node, keyframes, options, id = "income-modern") {
   if (!motion.matches || !node?.animate) return;
-  return node.animate(keyframes, {
+  const animation = node.animate(keyframes, {
     duration: 460,
     easing: easeOut,
     fill: "backwards",
     ...options,
   });
+  animation.id = id;
+  return animation;
 }
 // Проявляет узел из заданного начального состояния в его обычный вид.
 function appear(node, from, options) {
@@ -86,6 +93,7 @@ function stagger(nodes, from, { delay = 0, step = 35, limit = 24, ...options } =
 function setValue(node, text) {
   if (node.textContent === text) return;
   node.textContent = text;
+  if (classicMotion) return;
   appear(
     node,
     { opacity: 0, transform: "translateY(.4em)", filter: "blur(4px)" },
@@ -103,7 +111,7 @@ function glide(box, active, instant = false) {
   }
   glider.hidden = !active?.offsetWidth;
   if (glider.hidden) return;
-  glider.classList.toggle("instant", instant);
+  glider.classList.toggle("instant", instant || classicMotion);
   glider.style.width = active.offsetWidth + "px";
   glider.style.height = active.offsetHeight + "px";
   glider.style.transform =
@@ -205,6 +213,58 @@ function animateView(change, direction, from) {
       [{ transform: "scale(.92)" }, { transform: "scale(1.04)" }, { transform: "none" }],
       { duration: 380, fill: "none" },
     );
+}
+// Запускает короткий переход из ветки add и отменяет прошлый переход этого узла.
+function playClassic(node, keyframes, duration, delay = 0) {
+  if (!motion.matches || document.hidden || !node) return;
+  for (const animation of node.getAnimations())
+    if (animation.id === "income-update") animation.cancel();
+  play(node, keyframes, { duration, delay, easing: "cubic-bezier(.2, .75, .25, 1)" }, "income-update");
+}
+// Воспроизводит переходы из add для вкладок, фильтров, изменившихся итогов и диаграммы.
+function animateClassic(change, previousValues, ringChanged) {
+  if (!motion.matches || document.hidden) return;
+  const screenChanged = change === "intro" || change === "tab";
+  const filterChanged = screenChanged || change === "month" || change === "person";
+  const indicatorChanged = change === "metric";
+  if (filterChanged) {
+    playClassic(get("title"), { opacity: [0.55, 1] }, 230);
+    if (screenChanged) {
+      for (const [index, value] of cardValues.entries()) {
+        if (index === 2 && !view.stats) continue;
+        const card = value.parentElement;
+        playClassic(card, { opacity: [0.35, 1] }, 300, index * 45);
+        if (view.stats) playClassic(card.querySelector(".stat-icon"),
+          { transform: ["translateY(4px) scale(.9)", "none"] }, 330, index * 45);
+      }
+      if (!view.stats) playClassic(get("staff"), { opacity: [0.35, 1] }, 280);
+    } else {
+      const filter = change === "month" ? "months" : "people";
+      playClassic(get(filter).querySelector(".active"), {
+        boxShadow: ["inset 0 0 0 2px #4f9bff99", "inset 0 0 0 2px #4f9bff00"],
+      }, 360);
+    }
+  }
+  if (!screenChanged) {
+    for (const [index, value] of cardValues.entries()) {
+      if ((index < 2 || view.stats) && value.textContent !== previousValues[index])
+        playClassic(value, { opacity: [0.45, 1], transform: ["translateY(3px)", "none"] }, 250);
+    }
+  }
+  if (filterChanged || indicatorChanged) {
+    if (tableFrame.hidden) playClassic(get("empty"), { opacity: [0.35, 1] }, 250);
+    else playClassic(table.tBodies[0], { opacity: [0.4, 1] }, 280);
+  }
+  if (!get("chart").hidden && (filterChanged || indicatorChanged || ringChanged)) {
+    const ring = get("ring");
+    playClassic(ring, ring.style.background
+      ? { "--sweep": ["0deg", "360deg"] }
+      : { opacity: [0.3, 1] }, 560);
+    playClassic(get("ring-labels"), { opacity: [0, 1] }, 210, 250);
+    playClassic(get("ring-total"), { opacity: [0.4, 1], transform: ["scale(.94)", "none"] }, 320);
+    for (const [index, item] of [...get("legend").children].entries())
+      playClassic(item, { opacity: [0.3, 1], transform: ["translateX(-4px)", "none"] }, 250, index * 45);
+  }
 }
 // Форматирует числа с пробелами между тысячами и русским десятичным разделителем.
 function formatNumber(value, maximumFractionDigits) {
@@ -364,7 +424,7 @@ function showChoice(box, button, center, smooth = false) {
   else if (active.left < track.left || active.right > track.right)
     left = active.left - track.left - 10;
   if (Math.abs(left) >= 1)
-    box.scrollBy({ left, behavior: smooth && motion.matches ? "smooth" : "instant" });
+    box.scrollBy({ left, behavior: smooth && motion.matches && !classicMotion ? "smooth" : "instant" });
 }
 // Возвращает выбранный месяц в центр календаря после изменения ширины окна.
 function resizeMonths() {
@@ -620,6 +680,8 @@ function render() {
   glide(document.querySelector("nav"), document.querySelector("nav a.active"));
   get("hours-label").textContent = stats ? "Всего часов" : "Отработано часов";
   if (!snapshot) return;
+  const previousValues = classicMotion ? cardValues.map((value) => value.textContent) : null;
+  const previousRing = get("ring").style.background;
   get("empty").classList.remove("loading");
   const { rows, bad, excluded } = snapshot;
   const now = new Date(),
@@ -703,7 +765,7 @@ function render() {
   get("warning").title = get("warning").textContent;
   get("empty").textContent = list.length ? "" : "Нет записей за месяц";
   const from =
-    stats && (change === "metric" || !change)
+    !classicMotion && stats && (change === "metric" || !change)
       ? positions([...table.tBodies[0].rows, ...get("legend").children])
       : null;
   for (const part of table.children) part.replaceChildren();
@@ -720,7 +782,8 @@ function render() {
     tableFilter = filter;
   }
   scrollEdges();
-  animateView(change, direction, from);
+  if (classicMotion) animateClassic(change, previousValues, previousRing !== get("ring").style.background);
+  else animateView(change, direction, from);
 }
 // Получает снимок с домена панели без кеширования браузером.
 async function download() {
@@ -780,10 +843,33 @@ function statusView() {
     updated.hidden = false;
   }
 }
-// Открывает меню настроек и закрывает его повторным нажатием, кликом снаружи или Escape.
+// Завершает переходы Web Animations обоих режимов при смене настройки движения.
+function cancelViewAnimations() {
+  for (const animation of document.getAnimations())
+    if (animation.id === "income-modern" || animation.id === "income-update") animation.cancel();
+}
+// Применяет выбранный набор к стилям и синхронизирует индикатор текущего обновления.
+function applyMotionMode() {
+  root.classList.toggle("classic-motion", classicMotion);
+  root.classList.toggle("modern-motion", !classicMotion);
+  get("refresh").classList.toggle("spinning", busy && !classicMotion && motion.matches);
+}
+// Связывает настройки с режимом анимаций и закрывает меню повторным нажатием, кликом снаружи или Escape.
 function bindSettings() {
   const toggle = get("settings-toggle");
   const panel = get("settings-panel");
+  const animations = get("animations-enabled");
+  animations.checked = !classicMotion;
+  applyMotionMode();
+  // Сохраняет выбор в браузере и применяет его сразу, без перерисовки данных.
+  animations.onchange = () => {
+    classicMotion = !animations.checked;
+    try {
+      localStorage.setItem(animationKey, classicMotion ? "off" : "on");
+    } catch {}
+    cancelViewAnimations();
+    applyMotionMode();
+  };
   // Синхронизирует видимость панели с состоянием кнопки для экранного диктора.
   function setOpen(open) {
     panel.hidden = !open;
@@ -800,12 +886,12 @@ function bindSettings() {
   });
 }
 // Обновляет состояние атомарно и сохраняет последний успешный ответ при ошибках.
-async function refresh() {
+async function refresh(manual = false) {
   if (busy) return;
   busy = true;
   attempt = Date.now();
   get("refresh").disabled = true;
-  if (motion.matches) get("refresh").classList.add("spinning");
+  if (motion.matches && !classicMotion) get("refresh").classList.add("spinning");
   try {
     const data = await (location.protocol === "file:"
       ? localDownload()
@@ -830,6 +916,8 @@ async function refresh() {
     busy = false;
     get("refresh").disabled = false;
     statusView();
+    if (manual && classicMotion && !failure)
+      playClassic(get("status"), { opacity: [0.45, 1] }, 320);
   }
 }
 if (location.hash === "#source" && parent !== window) {
@@ -838,6 +926,11 @@ if (location.hash === "#source" && parent !== window) {
     .catch(() => parent.postMessage(null, "*"));
 } else {
   bindSettings();
+  // Учитывает системное уменьшение движения, в том числе при смене настройки в открытой вкладке.
+  motion.addEventListener("change", () => {
+    if (!motion.matches) cancelViewAnimations();
+    applyMotionMode();
+  });
   scroll.addEventListener("scroll", scrollEdges);
   document.addEventListener("pointerover", showMissingTooltip);
   document.addEventListener("pointerout", leaveMissingTooltip);
@@ -861,9 +954,9 @@ if (location.hash === "#source" && parent !== window) {
     tableSize.observe(target);
   // Скрывает полосы от клика до загрузки и окончания вращения кнопки.
   get("refresh").onclick = () => {
-    const loading = refresh();
+    const loading = refresh(true);
     const spin = get("refresh").getAnimations({ subtree: true })
-      .find((animation) => animation.animationName === "spin");
+      .find((animation) => ["spin", "refresh-spin"].includes(animation.animationName));
     const updating = Promise.allSettled([loading, spin?.finished]);
     manualRefresh = updating;
     updating.then(() => {
@@ -887,7 +980,7 @@ if (location.hash === "#source" && parent !== window) {
   document.onvisibilitychange = () => {
     if (!document.hidden && Date.now() - attempt >= 60000) refresh();
   };
-  window.ononline = refresh;
+  window.ononline = () => refresh();
   setInterval(refresh, 60000);
   render();
   refresh();
