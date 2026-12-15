@@ -137,6 +137,24 @@ function resizeMonths() {
   const active = box.querySelector(".month-year .active");
   if (active) showChoice(box, active, true);
 }
+// Выводит часы и доход с отдельной подписью о пропусках в строке статистики.
+function statisticsLine(name, rows, percent, footer = false) {
+  const row = line(
+    [name, "", "", percent],
+    footer ? "sum" : "",
+    footer ? table.tFoot : undefined,
+  );
+  for (const [i, key] of ["h", "m"].entries()) {
+    const cell = row.cells[i + 1];
+    const { value, miss } = total(rows, key);
+    cell.textContent = format(value, key);
+    if (miss)
+      cell.append(
+        element("small", "пропусков " + formatNumber(miss, 0), "stat-missing"),
+      );
+  }
+  return row;
+}
 // Заполняет диаграмму, легенду и закреплённый итог статистики в порядке выбранного показателя.
 function statistics(groups, list) {
   line(["Сотрудник", "Часы", "Доход", "Доля"], "", table.tHead);
@@ -160,7 +178,7 @@ function statistics(groups, list) {
     const color =
       personColors.get(name.toLowerCase()) ??
       "hsl(" + ((215 + i * 137.5) % 360) + " 72% 54%)";
-    const tr = line([name, summary(group, "h"), summary(group, "m"), percent]);
+    const tr = statisticsLine(name, group, percent);
     const dot = element("span", "", "person-dot");
     dot.style.setProperty("--person-color", color);
     tr.firstChild.prepend(dot);
@@ -191,11 +209,7 @@ function statistics(groups, list) {
       start += share;
     }
   }
-  line(
-    ["Итого", summary(list, "h"), summary(list, "m"), valid ? "100%" : "—"],
-    "sum",
-    table.tFoot,
-  );
+  statisticsLine("Итого", list, valid ? "100%" : "—", true);
   get("ring").style.background = valid
     ? "conic-gradient(" + stops.join(",") + ")"
     : "";
@@ -390,7 +404,7 @@ function render() {
         ? "Часы не заполнены"
         : format(value, key);
     get(key + "n").textContent = miss
-      ? "Пропущено значений — " + formatNumber(miss, 0)
+      ? (stats ? "Пропусков " : "Пропущено значений — ") + formatNumber(miss, 0)
       : "";
   }
   get("warning").textContent =

@@ -184,9 +184,10 @@ const fullCsv = Papa.unparse([
     row("Сотрудник " + (i + 1), "1", "100"),
   ),
 ]);
-// Проверяет прокрутку снаружи таблицы, закреплённые итоги и края на обеих вкладках.
+// Сверяет типографику двух вкладок и проверяет прокрутку, закреплённые итоги и края.
 async function checkLayout(p) {
   const frame = p.locator(".table-frame");
+  const typography = new Map();
   for (const hash of ["#details", "#stats"]) {
     await p.setViewportSize({ width: 1280, height: 1000 });
     await p.click('a[href="' + hash + '"]');
@@ -196,6 +197,24 @@ async function checkLayout(p) {
     assert.match(await p.locator("tfoot").innerText(), /6\s000/);
     for (const width of [1280, 360]) {
       await p.setViewportSize({ width, height: width === 1280 ? 1000 : 720 });
+      const fontStyles = await p.evaluate(() =>
+        [
+          "h1",
+          "#title",
+          "nav a",
+          "#months button",
+          "#income-label",
+          "#income",
+          "table",
+        ].map((selector) => {
+          const { fontSize, fontFamily, lineHeight } = getComputedStyle(
+            document.querySelector(selector),
+          );
+          return [fontSize, fontFamily, lineHeight];
+        }),
+      );
+      if (hash === "#details") typography.set(width, fontStyles);
+      else assert.deepEqual(fontStyles, typography.get(width));
       await frame.evaluate(
         (node) => (node.querySelector(".scroll").scrollTop = 0),
       );

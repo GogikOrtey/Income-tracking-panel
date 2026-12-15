@@ -78,7 +78,6 @@ main {
 }
 main.stats {
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  padding: clamp(16px, 3.2dvh, 36px) 2.8vw clamp(16px, 2.8dvh, 28px);
 }
 aside,
 #staff,
@@ -177,7 +176,9 @@ button:disabled {
   background: #aab8ca;
   margin: 0 6px;
 }
-article {
+article,
+.stat-panel,
+.stats .table-panel {
   background: white;
   padding: 22px;
   border-radius: 13px;
@@ -398,38 +399,29 @@ main:not(.stats) .month-step {
 body:has(.stats) {
   background: #f0f3f8;
   color: #0d182d;
-  font-family: Arial, system-ui, sans-serif;
 }
 body:has(.stats) header {
-  gap: clamp(16px, 4vw, 72px);
-  padding-block: clamp(12px, 1.8dvh, 20px);
   background: #f7f9fc;
   box-shadow: 0 3px 14px #253c6010;
-  flex-shrink: 0;
-}
-body:has(.stats) h1 {
-  font-size: clamp(19px, 2.1vw, 32px);
-  white-space: nowrap;
-}
-body:has(.stats) h1 svg {
-  width: clamp(32px, 3.9vw, 56px);
-  height: auto;
 }
 body:has(.stats) .stats-brand {
   display: block;
+  width: 35px;
+  height: 35px;
 }
-body:has(.stats) #status,
 .header-actions #refresh {
-  font-size: clamp(14px, 1.17vw, 18px);
+  height: 35px;
+  padding: 0 10px;
+}
+.header-actions #refresh svg {
+  width: 20px;
+  height: 20px;
 }
 body:has(.stats) #status.ok::before {
   background: #48c77b;
-  width: 10px;
-  height: 10px;
 }
 body:has(.stats) nav a {
   background: transparent;
-  font-size: clamp(14px, 1.35vw, 21px);
   color: #273853;
 }
 body:has(.stats) nav a.active {
@@ -459,45 +451,41 @@ body:has(.stats) nav a.active {
   align-items: center;
 }
 .stats .month-bar {
-  gap: clamp(8px, 1.4vw, 22px);
+  gap: 8px;
   flex-shrink: 0;
-  margin-bottom: clamp(14px, 4dvh, 43px);
+  margin-bottom: 14px;
 }
 .month-step {
-  width: clamp(37px, 4.2vw, 65px);
+  width: 38px;
   padding: 0;
-  height: clamp(40px, 6.1dvh, 64px);
-  border-radius: 12px;
+  height: calc(1.45em + 20px);
 }
 .stats #months {
-  gap: clamp(8px, 2.5vw, 38px);
+  align-items: stretch;
+  gap: 12px;
   flex: 1;
   min-width: 0;
-  padding: 3px 1px 5px;
+  padding: 0;
   scrollbar-width: none;
 }
 .month-year {
   display: flex;
-  flex: none;
-  height: clamp(40px, 6.1dvh, 64px);
-  border: 1px solid #e0e7f1;
-  border-radius: 14px;
+  flex: 1 0 auto;
+  border-radius: 8px;
   background: #fbfcfe;
-  box-shadow: 0 3px 8px #253c600d;
+  box-shadow: inset 0 0 0 1px #e0e7f1;
 }
 .month-year button {
-  width: clamp(105px, 13.35vw, 212px);
-  padding: 0 8px;
+  flex: 1 0 auto;
   border-radius: 0;
   background: transparent;
-  font-size: clamp(13px, 1.35vw, 21px);
   white-space: nowrap;
 }
 .month-year button:first-child {
-  border-radius: 12px 0 0 12px;
+  border-radius: 8px 0 0 8px;
 }
 .month-year button:last-child {
-  border-radius: 0 12px 12px 0;
+  border-radius: 0 8px 8px 0;
 }
 .month-year button + button {
   border-left: 1px solid #e0e7f1;
@@ -506,10 +494,7 @@ body:has(.stats) nav a.active {
   background: #e8f2ff;
 }
 .month-year button.active {
-  margin: 3px;
-  width: calc(clamp(105px, 13.35vw, 212px) - 6px);
-  border-radius: 10px;
-  border: 0;
+  border-radius: 8px;
   background: #0874e7;
   color: white;
 }
@@ -521,41 +506,27 @@ body:has(.stats) nav a.active {
   box-shadow: none;
   padding: 0;
 }
-.stats #title {
-  font-size: clamp(23px, 2.5vw, 39px);
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-}
-.stats .cards {
-  gap: clamp(8px, 1.4vw, 22px);
-  margin: clamp(14px, 3.5dvh, 36px) 0 clamp(12px, 3.3dvh, 35px);
-}
 .stats .cards > div,
 .stat-panel,
 .stats .table-panel {
   background: #fcfdff;
   border: 1px solid #e2e8f2;
-  border-radius: 17px;
   box-shadow: 0 5px 16px #243a5e0b;
 }
 .stats .cards > div {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: auto auto auto;
-  column-gap: clamp(14px, 2.8vw, 42px);
+  column-gap: 12px;
   align-content: center;
   align-items: center;
   min-width: 0;
-  min-height: clamp(85px, 13.3dvh, 138px);
-  padding: 12px clamp(14px, 3vw, 46px);
   color: #0d182d;
-  font-size: clamp(14px, 1.4vw, 22px);
-  font-weight: 600;
 }
 .stats .cards .stat-icon {
   display: block;
   grid-row: 1 / span 3;
-  width: clamp(32px, 4vw, 60px);
+  width: 35px;
   height: auto;
   color: #3088f5;
   fill: none;
@@ -566,26 +537,20 @@ body:has(.stats) nav a.active {
 }
 .stats .cards strong {
   color: #0d182d;
-  font-size: clamp(22px, 2.8vw, 44px);
-  line-height: 1.1;
-  margin: 4px 0 0;
   overflow-wrap: anywhere;
 }
 .stats .cards small {
   grid-column: 2;
-  font-size: 11px;
 }
 .stats .insights {
-  flex: 1;
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: clamp(12px, 1.35vw, 22px);
+  gap: 12px;
 }
 .stat-panel,
 .stats .table-panel {
   min-width: 0;
   min-height: 0;
-  padding: clamp(12px, 1.55vw, 25px);
 }
 .stat-panel:not([hidden]) {
   display: flex;
@@ -594,9 +559,6 @@ body:has(.stats) nav a.active {
 .stats .insights h3 {
   margin: 0;
   color: #0d182d;
-  font-size: clamp(17px, 1.75vw, 27px);
-  line-height: 1.15;
-  letter-spacing: -0.035em;
 }
 .chart-heading {
   align-items: flex-start;
@@ -619,15 +581,16 @@ body:has(.stats) nav a.active {
 }
 .chart-body {
   flex: 1;
-  min-height: 0;
+  min-height: min(228px, 30dvh);
+  margin-top: 12px;
   container-type: size;
   display: flex;
   align-items: center;
-  gap: clamp(10px, 1.65vw, 26px);
+  gap: 12px;
 }
 #donut {
   position: relative;
-  flex: 0 1 min(57%, 100cqh, 390px);
+  flex: 0 1 min(57%, 100cqh, 250px);
   min-width: 0;
   aspect-ratio: 1;
   container-type: inline-size;
@@ -646,7 +609,7 @@ body:has(.stats) nav a.active {
 #ring-labels span {
   position: absolute;
   translate: -50% -50%;
-  font-size: clamp(9px, 5.3cqw, 22px);
+  font-size: clamp(8px, 5.3cqw, 13px);
   color: white;
   font-weight: 700;
   text-shadow: 0 1px 3px #16264565;
@@ -659,14 +622,14 @@ body:has(.stats) nav a.active {
   justify-content: center;
   align-items: center;
   text-align: center;
-  font-size: clamp(9px, 4.5cqw, 18px);
+  font-size: clamp(9px, 5cqw, 13px);
   line-height: 1.25;
   color: #526785;
 }
 .ring-center strong {
   display: block;
   margin-bottom: 4px;
-  font-size: clamp(12px, 7.5cqw, 32px);
+  font-size: clamp(10px, 8cqw, 20px);
   color: #0d182d;
   overflow-wrap: anywhere;
 }
@@ -674,11 +637,11 @@ body:has(.stats) nav a.active {
   flex: 1;
   min-width: 0;
   color: #405673;
-  font-size: clamp(11px, 1.14vw, 18px);
+  font-size: 13px;
 }
 #legend {
   display: grid;
-  gap: clamp(6px, 1.8dvh, 18px);
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -716,17 +679,14 @@ body:has(.stats) nav a.active {
   font-size: 12px;
 }
 .stats .table-panel .table-frame {
-  margin-top: clamp(12px, 2.8dvh, 30px);
-  border-radius: 12px;
+  margin-top: 12px;
+  border-radius: 8px;
   overflow: hidden;
-}
-.stats table {
-  font-size: clamp(12px, 1.37vw, 21px);
 }
 .stats :is(th, td) {
   min-width: 0;
   max-width: none;
-  padding: clamp(8px, 1.4dvh, 15px) clamp(6px, 1vw, 16px);
+  padding-inline: 7px;
 }
 .stats th {
   background: #eef2f8;
@@ -735,6 +695,16 @@ body:has(.stats) nav a.active {
 }
 .stats td:first-child {
   font-weight: 600;
+}
+.stats td:last-child {
+  white-space: nowrap;
+}
+.stat-missing {
+  color: #526785;
+  font-weight: 400;
+}
+.stat-missing::before {
+  content: " · ";
 }
 .stats td .person-dot {
   display: inline-block;
@@ -748,7 +718,6 @@ body:has(.stats) nav a.active {
 }
 .stats tfoot td:nth-child(3) {
   color: #006bdc;
-  font-size: 1.17em;
 }
 .stats .insights:has(#chart[hidden]) {
   grid-template-columns: minmax(0, 1fr);
@@ -794,7 +763,9 @@ body:has(.stats) nav a.active {
     border-left: 1px solid #dce3ed;
     margin: 4px 4px 10px;
   }
-  article {
+  article,
+  .stat-panel,
+  .stats .table-panel {
     padding: 12px;
   }
   h1,
@@ -820,6 +791,12 @@ body:has(.stats) nav a.active {
   }
   nav {
     grid-column: 1 / -1;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  nav a {
+    padding-inline: 8px;
+    white-space: nowrap;
   }
   nav a,
   #months button,
@@ -837,25 +814,8 @@ body:has(.stats) nav a.active {
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .stats :is(th, td) {
-    min-width: 0;
-    padding-inline: 5px;
-  }
-  #status {
-    margin-left: 0;
-  }
 }
 @media (max-width: 850px) {
-  main.stats {
-    padding: 12px 14px;
-  }
-  body:has(.stats) header {
-    gap: 6px;
-  }
-  .stats .month-bar,
-  .stats .cards {
-    margin-bottom: 12px;
-  }
   .stats .insights {
     grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   }
@@ -864,67 +824,86 @@ body:has(.stats) nav a.active {
   }
   .chart-body {
     container-type: normal;
-    margin-top: 6px;
+    min-height: 0;
   }
   #donut {
     flex-basis: min(42%, 19dvh, 170px);
   }
-  .stats .table-panel .table-frame {
-    margin-top: 9px;
-  }
 }
 @media (max-width: 520px) {
-  body:has(.stats) header {
-    padding-block: 8px;
-  }
-  body:has(.stats) h1 {
-    font-size: 17px;
-  }
-  body:has(.stats) nav {
-    justify-content: flex-start;
-  }
-  body:has(.stats) nav a {
-    padding-inline: 8px;
+  body:has(.stats) .stats-brand {
+    width: 28px;
+    height: 28px;
   }
   body:has(.stats) .header-actions {
     gap: 4px;
   }
-  body:has(.stats) #status {
-    font-size: 0;
-  }
-  body:has(.stats) #status::before {
-    margin: 0 4px 0 0;
-  }
   .header-actions #refresh {
-    padding: 6px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
   }
   .header-actions #refresh span {
     display: none;
   }
-  .stats #title {
-    font-size: 21px;
+  .stats .month-bar {
+    margin-bottom: 8px;
   }
-  .stats .cards {
-    margin: 10px 0;
+  .month-step {
+    height: calc(1.45em + 14px);
   }
   .stats .cards > div {
-    min-height: 62px;
     grid-template-columns: minmax(0, 1fr);
-    padding: 7px;
-    font-size: 11px;
+    align-content: start;
+    padding-inline: 6px;
+  }
+  .stats .cards > div:first-child {
+    flex-grow: 1.05;
+  }
+  .stats .cards > div:nth-child(2) {
+    flex-grow: 1.35;
+  }
+  .stats .cards > div:nth-child(3) {
+    flex-grow: 0.85;
   }
   .stats .cards .stat-icon {
     display: none;
   }
-  .stats .cards strong {
-    font-size: 16px;
-  }
   .stats .cards small {
     grid-column: 1;
-    font-size: 9px;
+  }
+  .stat-panel,
+  .stats .table-panel {
+    padding: 10px;
+  }
+  .stats .table-panel .table-frame,
+  .chart-body {
+    margin-top: 8px;
+  }
+  .stats table {
+    table-layout: fixed;
+  }
+  .stats th:is(:first-child, :nth-child(3)) {
+    width: 29.5%;
+  }
+  .stats th:nth-child(2) {
+    width: 26%;
+  }
+  .stats :is(th, td) {
+    padding-inline: 5px;
+  }
+  :is(th, td) {
+    padding-block: 8px;
+  }
+  .stat-missing {
+    display: block;
+    font-size: 10px;
+  }
+  .stat-missing::before {
+    content: none;
   }
   #donut {
-    flex-basis: min(43%, 16dvh, 118px);
+    flex-basis: min(38%, 13dvh, 94px);
   }
   #ring-labels span {
     font-size: 8px;
@@ -938,15 +917,20 @@ body:has(.stats) nav a.active {
   .chart-key {
     font-size: 11px;
   }
-  .stats .insights h3 {
-    font-size: 16px;
-  }
   .stats .chart-heading {
     gap: 5px;
   }
   .stats .chart-heading h3 {
     flex: 1;
     min-width: 145px;
+  }
+}
+@media (max-width: 420px) {
+  #status {
+    font-size: 0;
+  }
+  #status::before {
+    margin: 0;
   }
 }
 </style></head>
@@ -1210,6 +1194,24 @@ function resizeMonths() {
   const active = box.querySelector(".month-year .active");
   if (active) showChoice(box, active, true);
 }
+// Выводит часы и доход с отдельной подписью о пропусках в строке статистики.
+function statisticsLine(name, rows, percent, footer = false) {
+  const row = line(
+    [name, "", "", percent],
+    footer ? "sum" : "",
+    footer ? table.tFoot : undefined,
+  );
+  for (const [i, key] of ["h", "m"].entries()) {
+    const cell = row.cells[i + 1];
+    const { value, miss } = total(rows, key);
+    cell.textContent = format(value, key);
+    if (miss)
+      cell.append(
+        element("small", "пропусков " + formatNumber(miss, 0), "stat-missing"),
+      );
+  }
+  return row;
+}
 // Заполняет диаграмму, легенду и закреплённый итог статистики в порядке выбранного показателя.
 function statistics(groups, list) {
   line(["Сотрудник", "Часы", "Доход", "Доля"], "", table.tHead);
@@ -1233,7 +1235,7 @@ function statistics(groups, list) {
     const color =
       personColors.get(name.toLowerCase()) ??
       "hsl(" + ((215 + i * 137.5) % 360) + " 72% 54%)";
-    const tr = line([name, summary(group, "h"), summary(group, "m"), percent]);
+    const tr = statisticsLine(name, group, percent);
     const dot = element("span", "", "person-dot");
     dot.style.setProperty("--person-color", color);
     tr.firstChild.prepend(dot);
@@ -1264,11 +1266,7 @@ function statistics(groups, list) {
       start += share;
     }
   }
-  line(
-    ["Итого", summary(list, "h"), summary(list, "m"), valid ? "100%" : "—"],
-    "sum",
-    table.tFoot,
-  );
+  statisticsLine("Итого", list, valid ? "100%" : "—", true);
   get("ring").style.background = valid
     ? "conic-gradient(" + stops.join(",") + ")"
     : "";
@@ -1463,7 +1461,7 @@ function render() {
         ? "Часы не заполнены"
         : format(value, key);
     get(key + "n").textContent = miss
-      ? "Пропущено значений — " + formatNumber(miss, 0)
+      ? (stats ? "Пропусков " : "Пропущено значений — ") + formatNumber(miss, 0)
       : "";
   }
   get("warning").textContent =
