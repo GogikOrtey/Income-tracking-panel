@@ -1,4 +1,4 @@
-/* Компоновка page.html по высоте окна, оформление фильтров и закреплённых строк. app.js включает размытие на краях прокрутки. */
+/* Компоновка page.html по высоте окна, оформление фильтров, меток сотрудников и итогов. app.js включает размытие краёв таблицы. */
 * {
   box-sizing: border-box;
 }
@@ -125,6 +125,9 @@ button:disabled {
   font-weight: 600;
 }
 #people button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
   text-align: left;
   margin-bottom: 6px;
@@ -132,6 +135,25 @@ button:disabled {
 }
 #people {
   overflow: auto;
+}
+#people hr {
+  border: 0;
+  border-top: 1px solid #dce3ed;
+  margin: 10px 0;
+}
+.person-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--person-color);
+}
+.person-badge {
+  --person-color: #68778c;
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--person-color) 20%, white);
 }
 #months {
   gap: 6px;
@@ -271,7 +293,16 @@ th {
   font-weight: 500;
   vertical-align: bottom;
 }
-main:not(.stats) td:nth-child(3),
+main:not(.stats) tr > :nth-child(2) {
+  width: 125px;
+  min-width: 125px;
+  max-width: 125px;
+}
+main:not(.stats) tr > :nth-child(3) {
+  width: 120px;
+  min-width: 120px;
+  max-width: 120px;
+}
 main:not(.stats) td:nth-child(12) {
   min-width: 160px;
 }
@@ -294,17 +325,10 @@ td:nth-child(8) {
 .sum {
   background: #f0f6ff;
 }
-td.total-cell {
-  padding: 0;
-}
-.totals {
+main:not(.stats) tfoot td:first-child {
   position: sticky;
   left: 0;
-  width: 100cqw;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  padding: 11px 9px;
+  background: inherit;
 }
 footer {
   margin-top: auto;
@@ -332,13 +356,6 @@ footer button {
   aspect-ratio: 1;
   border-radius: 50%;
   mask: radial-gradient(circle, transparent 45%, black 46%);
-}
-i {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  margin-right: 8px;
 }
 @media (max-width: 850px) {
   main {
@@ -373,6 +390,13 @@ i {
   #people button {
     width: auto;
     white-space: nowrap;
+  }
+  #people hr {
+    flex: none;
+    align-self: stretch;
+    border-top: 0;
+    border-left: 1px solid #dce3ed;
+    margin: 4px 4px 10px;
   }
   article {
     padding: 12px;
@@ -430,8 +454,4 @@ i {
   #status {
     margin-left: 0;
   }
-}
-.sum td:nth-child(2),
-.sum td:nth-child(5) {
-  text-align: right;
 }

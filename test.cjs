@@ -1,4 +1,4 @@
-// Проверяет расчёты, загрузку данных и прокрутку собранной панели в Chromium и Firefox.
+// Проверяет расчёты, метки, загрузку данных и прокрутку собранной панели в Chromium и Firefox.
 global.Papa = require("papaparse");
 const assert = require("node:assert/strict"),
   pw = require("playwright"),
@@ -20,7 +20,7 @@ const header = [
   "Итого факт, руб",
   "Комментарий",
 ];
-// Создаёт строку с кавычками и переносом в комментарии.
+// Создаёт начисление с планом, ставкой и многострочным комментарием.
 function row(person, h, m, month = "2026-12") {
   return [
     month,
@@ -28,22 +28,81 @@ function row(person, h, m, month = "2026-12") {
     "",
     person,
     "",
-    "",
-    "",
+    "2,5",
+    "3",
     h,
-    "",
-    "",
+    "1,200",
+    "2 500,50",
     m,
     'тест, "строка"\nещё',
   ];
 }
 const csv = Papa.unparse([
   header,
-  row("А", "1,5", "1 200,50"),
-  row("А", "2", "800"),
-  row("Б", "1", "500"),
-  row("В", "", "0", "2027-01"),
+  row("Алексей", "1,5", "1 200,50"),
+  row("Алексей", "2", "800"),
+  row("Георгий", "1", "500"),
+  row("Иван", "", "0", "2027-01"),
 ]);
+// Проверяет суммы по колонкам, ширину столбцов, цветовые метки и факт с пропусками.
+async function checkDetails(p) {
+  assert.equal(
+    await p.innerText("#income-label"),
+    "Итоговый доход всей команды",
+  );
+  assert.equal(await p.locator("#people button:first-child + hr").count(), 1);
+  const expectedColors = new Map([
+    ["Алексей", "#20824e"],
+    ["Георгий", "#2875dc"],
+    ["Иван", "#c48d09"],
+  ]);
+  for (const [name, color] of expectedColors) {
+    const dot = p
+      .getByRole("button", { name, exact: true })
+      .locator(".person-dot");
+    assert.equal(
+      await dot.evaluate((span) =>
+        span.style.getPropertyValue("--person-color"),
+      ),
+      color,
+    );
+  }
+  const badge = p.locator("tbody td:nth-child(4) .person-badge").first();
+  assert.equal(await badge.innerText(), "Алексей");
+  assert.equal(
+    await badge.evaluate((span) =>
+      span.style.getPropertyValue("--person-color"),
+    ),
+    expectedColors.get("Алексей"),
+  );
+  const columns = await p
+    .locator("thead th")
+    .evaluateAll((cells) =>
+      cells.slice(1, 3).map((cell) => cell.getBoundingClientRect().width),
+    );
+  assert.deepEqual(columns, [125, 120]);
+  const totals = (await p.locator("tfoot td").allTextContents()).slice(5, 11);
+  assert.deepEqual(
+    totals.map((text) => text.replace(/\s/g, "")),
+    ["7,5ч", "9ч", "4,5ч", "3600₽", "7501,5₽", "2500,5₽"],
+  );
+  assert.equal(
+    await p.locator("tbody .sum td:nth-child(8)").first().innerText(),
+    "3,5 ч",
+  );
+  await p
+    .locator("#months button")
+    .filter({ hasText: /янв.*2027/i })
+    .click();
+  assert.equal(
+    await p.locator("tfoot td:nth-child(8)").innerText(),
+    "пропусков 1",
+  );
+  await p
+    .locator("#months button")
+    .filter({ hasText: /дек.*2026/i })
+    .click();
+}
 assert.equal(numeric("12,345", true), 1234500);
 assert.equal(total(decode(csv).rows, "h").miss, 1);
 assert.throws(() => decode("<html>"));
@@ -154,12 +213,14 @@ async function check(engine, live) {
           await p.evaluate(() => total(snapshot.rows, "m").value),
           250050,
         );
-        await p.locator("#people button").nth(1).click();
+        await checkDetails(p);
+        await p.getByRole("button", { name: "Алексей", exact: true }).click();
+        assert.equal(await p.innerText("#income-label"), "Итоговый доход");
         assert.match(await p.innerText("#hours"), /3,5/);
         assert.match(await p.innerText("#income"), /2.000,5/);
         await p.reload();
         await p.waitForSelector("#status.ok");
-        assert.match(await p.innerText("#title"), /^А — декабрь 2026/);
+        assert.match(await p.innerText("#title"), /^Алексей — декабрь 2026/);
         const before = count;
         await p.clock.fastForward(61000);
         await p.waitForFunction(() => !busy);
@@ -174,6 +235,10 @@ async function check(engine, live) {
       }
       await p.click('a[href="#stats"]');
       await p.waitForSelector("main.stats");
+      assert.equal(
+        await p.innerText("#income-label"),
+        "Итоговый доход всей команды",
+      );
       await p.setViewportSize({ width: 360, height: 720 });
       await p.waitForFunction(
         () => document.documentElement.scrollWidth <= innerWidth,

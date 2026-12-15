@@ -1,6 +1,11 @@
-// Управляет фильтрами, статистикой, прокруткой таблицы и обновлениями. Для file:// использует скрытую страницу сервиса на HTTPS.
+// Управляет фильтрами, метками сотрудников, итогами, статистикой и прокруткой. Для file:// получает данные через страницу сервиса на HTTPS.
 const site = "https://truebot.pro/workspace/income/";
 const storageKey = "income-filters";
+const personColors = new Map([
+  ["алексей", "#20824e"],
+  ["георгий", "#2875dc"],
+  ["иван", "#c48d09"],
+]);
 const scroll = document.querySelector(".scroll"),
   tableFrame = scroll.parentElement,
   table = scroll.querySelector("table");
@@ -36,16 +41,25 @@ function format(value, key) {
     }) + (key === "m" ? " ₽" : " ч")
   );
 }
-// Добавляет отметку о пропусках в итоги групп.
-function summary(list, key) {
+// Добавляет отметку о пропусках к итогам фактических часов и дохода.
+function summary(list, key, empty = "—") {
   const { value, miss } = total(list, key);
-  return format(value, key) + (miss ? " · пропусков " + miss : "");
+  const result = value === null ? empty : format(value, key);
+  return miss
+    ? [result, "пропусков " + miss].filter(Boolean).join(" · ")
+    : result;
+}
+// Оформляет имя сотрудника в таблице округлой меткой с цветом меню или диаграммы.
+function markPerson(cell, name, color = personColors.get(name.toLowerCase())) {
+  const badge = element("span", name, "person-badge");
+  if (color) badge.style.setProperty("--person-color", color);
+  cell.replaceChildren(badge);
 }
 // Добавляет строку в указанную часть таблицы и возвращает её для оформления.
 function line(values, cls = "", part = table.tBodies[0]) {
   const tr = element("tr", "", cls);
   for (const v of values)
-    tr.append(element(part === table.tHead ? "th" : "td", v || "—"));
+    tr.append(element(part === table.tHead ? "th" : "td", v ?? "—"));
   part.append(tr);
   return tr;
 }
@@ -79,12 +93,23 @@ function choices(id, values, key) {
       key === "month" ? period(value) : value || "Все сотрудники",
       active ? "active" : "",
     );
+    const color = key === "person" && personColors.get(value.toLowerCase());
+    if (color) {
+      const dot = element("span", "", "person-dot");
+      dot.style.setProperty("--person-color", color);
+      b.prepend(dot);
+    }
     b.setAttribute("aria-pressed", active);
     b.onclick = () => {
       selected[key] = value;
       render();
     };
     box.append(b);
+    if (key === "person" && !value && values.length > 1) {
+      const divider = element("hr");
+      divider.setAttribute("aria-hidden", "true");
+      box.append(divider);
+    }
   }
   const b = box.querySelector(".active");
   if (focus) b.focus({ preventScroll: true });
@@ -105,18 +130,19 @@ function statistics(groups, list) {
   for (const [i, group] of groups.entries()) {
     const value = total(group, metric).value;
     const share = valid && value !== null ? (100 * value) / sum : null;
-    const color = "hsl(" + ((215 + i * 137.5) % 360) + " 72% 54%)";
+    const name = group[0].person;
+    const color =
+      personColors.get(name.toLowerCase()) ??
+      "hsl(" + ((215 + i * 137.5) % 360) + " 72% 54%)";
     const tr = line([
-      group[0].person,
+      name,
       summary(group, "h"),
       summary(group, "m"),
       share === null
         ? "—"
         : share.toLocaleString("ru-RU", { maximumFractionDigits: 1 }) + "%",
     ]);
-    const dot = element("i");
-    dot.style.background = color;
-    tr.firstChild.prepend(dot);
+    markPerson(tr.firstChild, name, color);
     if (share) {
       stops.push(color + " " + start + "% " + (start + share) + "%");
       start += share;
@@ -135,6 +161,15 @@ function statistics(groups, list) {
   get("byM").className = metric === "m" ? "active" : "";
   get("byH").className = metric === "h" ? "active" : "";
 }
+// Выводит суммы в соответствующих числовых колонках группы или всей таблицы.
+function detailTotals(list, part) {
+  const amounts = amountFields.map(([key, kind]) => {
+    if (key === "h") return summary(list, key, "");
+    if (key === "m") return summary(list, key);
+    return format(total(list, key).value, kind);
+  });
+  line(["Итого", "", "", "", "", ...amounts, ""], "sum", part);
+}
 // Выводит начисления и промежуточные итоги сотрудников, затем закрепляет общий итог выборки.
 function details(groups, list) {
   line(fields, "", table.tHead);
@@ -142,28 +177,13 @@ function details(groups, list) {
     if (!selected.person)
       line([group[0].person], "group").firstChild.colSpan = fields.length;
     for (const row of group) {
-      const values = row.cells.slice();
+      const values = row.cells.map((value) => value || null);
       if (Number.isFinite(row.m)) values[10] = format(row.m, "m");
-      line(values);
+      markPerson(line(values).cells[3], row.person);
     }
-    if (groups.length > 1) {
-      const tr = line(
-        ["Итого", summary(group, "h"), "", "", summary(group, "m"), ""],
-        "sum",
-      );
-      tr.firstChild.colSpan = 7;
-    }
+    if (groups.length > 1) detailTotals(group);
   }
-  const cell = line(["Итого"], "sum", table.tFoot).firstChild;
-  const totals = element("div", "", "totals");
-  cell.colSpan = fields.length;
-  cell.className = "total-cell";
-  totals.append(
-    element("span", "Итого"),
-    element("span", summary(list, "h")),
-    element("span", summary(list, "m")),
-  );
-  cell.replaceChildren(totals);
+  detailTotals(list, table.tFoot);
 }
 // Включает размытие рядом с закреплёнными строками, если за видимым краем есть данные.
 function scrollEdges() {
@@ -252,6 +272,9 @@ function render() {
   choices("people", ["", ...people], "person");
   choices("months", months, "month");
   const name = stats ? "" : selected.person;
+  get("income-label").textContent = name
+    ? "Итоговый доход"
+    : "Итоговый доход всей команды";
   const list = rows.filter(
     (r) => r.month === selected.month && (!name || name === r.person),
   );

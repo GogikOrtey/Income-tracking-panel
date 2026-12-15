@@ -1,4 +1,4 @@
-// Общая для браузера и загрузчика проверка CSV и расчёт итогов. Papa Parse подключается при сборке.
+// Проверяет CSV для браузера и загрузчика, разбирает числовые колонки начислений и считает итоги. Papa Parse подключается при сборке.
 const fields = [
   "Месяц",
   "Клиент",
@@ -12,6 +12,14 @@ const fields = [
   "Итого план, руб",
   "Итого факт, руб",
   "Комментарий",
+];
+const amountFields = [
+  ["contractHours", "h"],
+  ["plannedHours", "h"],
+  ["h", "h"],
+  ["rate", "m"],
+  ["plannedIncome", "m"],
+  ["m", "m"],
 ];
 // Читает числа Google и русские десятичные записи, возвращает деньги в копейках.
 function numeric(value, money = false) {
@@ -58,11 +66,14 @@ function decode(csv) {
       excluded.push(i + 2);
       continue;
     }
-    const h = numeric(cells[7]),
-      m = numeric(cells[10], true);
+    const amounts = Object.fromEntries(
+      amountFields.map(([key, kind], i) => [
+        key,
+        numeric(cells[5 + i], kind === "m"),
+      ]),
+    );
     if (
-      Number.isNaN(h) ||
-      Number.isNaN(m) ||
+      Object.values(amounts).some(Number.isNaN) ||
       cells.some((v) =>
         /^#(REF!|N\/A|VALUE!|DIV\/0!|ССЫЛКА!|ЗНАЧ!|Н\/Д|ДЕЛ\/0!|ERROR!)/i.test(
           v,
@@ -70,7 +81,7 @@ function decode(csv) {
       )
     )
       bad.push(i + 2);
-    rows.push({ cells, month, person, h, m });
+    rows.push({ cells, month, person, ...amounts });
   }
   if (!rows.length && excluded.length)
     throw Error("Нет корректных строк в выгрузке");
