@@ -1,5 +1,5 @@
 // Управляет фильтрами, итогами, диаграммой, прокруткой и подсказками. Для file:// получает снимок данных через страницу сервиса на HTTPS.
-// Анимации смены экрана запускаются через Web Animations API после синхронной перерисовки, поэтому DOM сразу содержит итоговые данные. При prefers-reduced-motion они отключаются.
+// После перерисовки Web Animations API анимирует итоговый DOM. Горизонтальные полосы скрыты до завершения смены экрана. При prefers-reduced-motion эффекты отключаются.
 const site = "https://truebot.pro/workspace/income/";
 const storageKey = "income-filters";
 const personColors = new Map([
@@ -22,6 +22,8 @@ let selected = {},
   missingTooltip,
   view;
 const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+const root = document.documentElement;
+let scrollTransition = 0, manualRefresh;
 const easeOut = "cubic-bezier(.22, 1, .36, 1)",
   spring = "cubic-bezier(.34, 1.45, .64, 1)";
 try {
@@ -38,6 +40,27 @@ function element(tag, text = "", cls = "") {
   node.textContent = text;
   node.className = cls;
   return node;
+}
+// Скрывает полосы до окончания анимаций, включая переходы CSS и быстрые повторные переключения.
+function hideHorizontalScrollbars() {
+  if (!motion.matches) return;
+  root.classList.add("hide-horizontal-scrollbars");
+  const transition = ++scrollTransition;
+  requestAnimationFrame(async () => {
+    while (transition === scrollTransition) {
+      const active = document.getAnimations().filter(
+        (animation) =>
+          (animation.pending || animation.playState === "running") &&
+          Number.isFinite(animation.effect.getComputedTiming().endTime),
+      );
+      if (!active.length && !manualRefresh) {
+        root.classList.remove("hide-horizontal-scrollbars");
+        scrollEdges();
+        return;
+      }
+      await Promise.allSettled([...active.map((animation) => animation.finished), manualRefresh]);
+    }
+  });
 }
 // Запускает анимацию узла, если пользователь не просил уменьшить движение. Используется всеми эффектами ниже.
 function play(node, keyframes, options) {
@@ -582,8 +605,9 @@ function swipeRows(event) {
   scroll.scrollTop += dy;
   tableSwipe.y = clientY;
 }
-// Применяет фильтры к последнему снимку и синхронизирует оба экрана.
+// Применяет фильтры к последнему снимку и скрывает полосы прокрутки на время анимаций.
 function render() {
+  hideHorizontalScrollbars();
   hideMissingTooltip();
   const stats = location.hash === "#stats";
   document.querySelector("main").className = stats ? "stats" : "";
@@ -815,7 +839,22 @@ if (location.hash === "#source" && parent !== window) {
   const tableSize = new ResizeObserver(scrollEdges);
   for (const target of [scroll, table, table.tHead, table.tFoot])
     tableSize.observe(target);
-  get("refresh").onclick = refresh;
+  // Скрывает полосы от клика до загрузки и окончания вращения кнопки.
+  get("refresh").onclick = () => {
+    const loading = refresh();
+    const spin = get("refresh").getAnimations({ subtree: true })
+      .find((animation) => animation.animationName === "spin");
+    const updating = Promise.allSettled([loading, spin?.finished]);
+    manualRefresh = updating;
+    updating.then(() => {
+      if (manualRefresh === updating) manualRefresh = undefined;
+    });
+    hideHorizontalScrollbars();
+  };
+  // Скрывает полосы в том же событии клика, до отложенного hashchange.
+  document.querySelector("nav").addEventListener("click", (event) => {
+    if (event.target.closest("a")) hideHorizontalScrollbars();
+  });
   get("byH").onclick = () => {
     metric = "h";
     render();

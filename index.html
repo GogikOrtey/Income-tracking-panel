@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Шаблон начислений и статистики команды с общей шапкой, фильтром месяца и таблицей. Сборка встраивает стили, иконку и код в HTML. -->
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Доходы команды</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3C!--%20%D0%98%D0%BA%D0%BE%D0%BD%D0%BA%D0%B0%20%D0%BF%D0%B0%D0%BD%D0%B5%D0%BB%D0%B8%20%D0%B4%D0%BE%D1%85%D0%BE%D0%B4%D0%BE%D0%B2.%20%D0%A1%D0%B1%D0%BE%D1%80%D0%BA%D0%B0%20%D0%B2%D1%81%D1%82%D0%B0%D0%B2%D0%BB%D1%8F%D0%B5%D1%82%20%D0%B5%D1%91%20%D0%B2%20%D1%88%D0%B0%D0%BF%D0%BA%D1%83%20%D0%B8%20%D1%84%D0%B0%D0%B2%D0%B8%D0%BA%D0%BE%D0%BD%D0%BA%D1%83.%20--%3E%0A%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20class%3D%22brand%22%20width%3D%2235%22%20height%3D%2235%22%20viewBox%3D%220%200%2040%2040%22%20aria-hidden%3D%22true%22%3E%0A%20%20%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2210%22%20fill%3D%22%23e1edfc%22%2F%3E%0A%20%20%3Cg%20fill%3D%22%232784ef%22%3E%0A%20%20%20%20%3Crect%20x%3D%229%22%20y%3D%2215%22%20width%3D%226%22%20height%3D%2217%22%20rx%3D%221.5%22%2F%3E%0A%20%20%20%20%3Crect%20x%3D%2217%22%20y%3D%2220%22%20width%3D%226%22%20height%3D%2212%22%20rx%3D%221.5%22%2F%3E%0A%20%20%20%20%3Crect%20x%3D%2225%22%20y%3D%2210%22%20width%3D%226%22%20height%3D%2222%22%20rx%3D%221.5%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E%0A"><style>/* Компоновка начислений и статистики, подсветка имени при раскрытии месяцев, подсказка статуса, диаграмма и оформление таблиц. app.js включает размытие краёв таблицы.
-   Раздел «Анимации» в конце задаёт CSS-эффекты и подложку .glider, а app.js запускает анимации смены экрана. */
+   Раздел «Анимации» задаёт CSS-эффекты, подложку .glider и временное скрытие горизонтальных полос при смене экрана. */
 :root {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --spring: cubic-bezier(0.34, 1.45, 0.64, 1);
@@ -1226,6 +1226,9 @@ body:has(.stats) nav .glider {
 }
 
 /* Анимации */
+.hide-horizontal-scrollbars :is(#people, #months, .scroll) {
+  overflow-x: hidden;
+}
 @keyframes drop-in {
   from {
     opacity: 0;
@@ -1583,7 +1586,7 @@ function total(rows, key) {
 if (typeof module !== "undefined") module.exports = { decode, total, numeric };
 ;
 // Управляет фильтрами, итогами, диаграммой, прокруткой и подсказками. Для file:// получает снимок данных через страницу сервиса на HTTPS.
-// Анимации смены экрана запускаются через Web Animations API после синхронной перерисовки, поэтому DOM сразу содержит итоговые данные. При prefers-reduced-motion они отключаются.
+// После перерисовки Web Animations API анимирует итоговый DOM. Горизонтальные полосы скрыты до завершения смены экрана. При prefers-reduced-motion эффекты отключаются.
 const site = "https://truebot.pro/workspace/income/";
 const storageKey = "income-filters";
 const personColors = new Map([
@@ -1606,6 +1609,8 @@ let selected = {},
   missingTooltip,
   view;
 const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+const root = document.documentElement;
+let scrollTransition = 0, manualRefresh;
 const easeOut = "cubic-bezier(.22, 1, .36, 1)",
   spring = "cubic-bezier(.34, 1.45, .64, 1)";
 try {
@@ -1622,6 +1627,27 @@ function element(tag, text = "", cls = "") {
   node.textContent = text;
   node.className = cls;
   return node;
+}
+// Скрывает полосы до окончания анимаций, включая переходы CSS и быстрые повторные переключения.
+function hideHorizontalScrollbars() {
+  if (!motion.matches) return;
+  root.classList.add("hide-horizontal-scrollbars");
+  const transition = ++scrollTransition;
+  requestAnimationFrame(async () => {
+    while (transition === scrollTransition) {
+      const active = document.getAnimations().filter(
+        (animation) =>
+          (animation.pending || animation.playState === "running") &&
+          Number.isFinite(animation.effect.getComputedTiming().endTime),
+      );
+      if (!active.length && !manualRefresh) {
+        root.classList.remove("hide-horizontal-scrollbars");
+        scrollEdges();
+        return;
+      }
+      await Promise.allSettled([...active.map((animation) => animation.finished), manualRefresh]);
+    }
+  });
 }
 // Запускает анимацию узла, если пользователь не просил уменьшить движение. Используется всеми эффектами ниже.
 function play(node, keyframes, options) {
@@ -2166,8 +2192,9 @@ function swipeRows(event) {
   scroll.scrollTop += dy;
   tableSwipe.y = clientY;
 }
-// Применяет фильтры к последнему снимку и синхронизирует оба экрана.
+// Применяет фильтры к последнему снимку и скрывает полосы прокрутки на время анимаций.
 function render() {
+  hideHorizontalScrollbars();
   hideMissingTooltip();
   const stats = location.hash === "#stats";
   document.querySelector("main").className = stats ? "stats" : "";
@@ -2399,7 +2426,22 @@ if (location.hash === "#source" && parent !== window) {
   const tableSize = new ResizeObserver(scrollEdges);
   for (const target of [scroll, table, table.tHead, table.tFoot])
     tableSize.observe(target);
-  get("refresh").onclick = refresh;
+  // Скрывает полосы от клика до загрузки и окончания вращения кнопки.
+  get("refresh").onclick = () => {
+    const loading = refresh();
+    const spin = get("refresh").getAnimations({ subtree: true })
+      .find((animation) => animation.animationName === "spin");
+    const updating = Promise.allSettled([loading, spin?.finished]);
+    manualRefresh = updating;
+    updating.then(() => {
+      if (manualRefresh === updating) manualRefresh = undefined;
+    });
+    hideHorizontalScrollbars();
+  };
+  // Скрывает полосы в том же событии клика, до отложенного hashchange.
+  document.querySelector("nav").addEventListener("click", (event) => {
+    if (event.target.closest("a")) hideHorizontalScrollbars();
+  });
   get("byH").onclick = () => {
     metric = "h";
     render();

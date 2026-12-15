@@ -57,7 +57,7 @@ function settle(p) {
       ),
   );
 }
-// Проверяет, что смена экрана анимируется, а при уменьшении движения анимаций нет.
+// Проверяет анимации, скрытие горизонтальных полос и режим уменьшенного движения.
 async function checkMotion(p) {
   await settle(p);
   // Считает анимации, которые app.js запустил после действия, без CSS-эффектов.
@@ -72,10 +72,31 @@ async function checkMotion(p) {
   await p.click("#byH");
   assert.ok((await count()) > 0);
   await p.click("#byM");
-  await settle(p);
+  assert.deepEqual(await p.locator("#people, #months, .scroll").evaluateAll((nodes) =>
+    nodes.map((node) => getComputedStyle(node).overflowX)
+  ), ["hidden", "hidden", "hidden"]);
+  await p.waitForFunction(() => getComputedStyle(document.querySelector(".scroll")).overflowX === "auto");
+  const viewport = p.viewportSize();
+  await p.setViewportSize({ width: 360, height: 720 });
+  // Снимает состояние синхронно после клика, пока hashchange ещё не перерисовал вкладку.
+  const onClick = await p.locator('a[href="#details"]').evaluate((link) => {
+    link.click();
+    return getComputedStyle(document.querySelector(".scroll")).overflowX;
+  });
+  assert.equal(onClick, "hidden");
+  await p.waitForSelector('a[href="#details"][aria-current="page"]');
+  await p.waitForFunction(() => {
+    const table = document.querySelector(".scroll");
+    return getComputedStyle(table).overflowX === "auto" && table.scrollWidth > table.clientWidth;
+  });
+  await p.setViewportSize(viewport);
+  await p.click('a[href="#stats"]');
+  await p.waitForSelector("main.stats");
+  await p.waitForFunction(() => getComputedStyle(document.querySelector(".scroll")).overflowX === "auto");
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.click("#next-month");
   assert.equal(await count(), 0);
+  assert.equal(await p.locator(".scroll").evaluate((node) => getComputedStyle(node).overflowX), "auto");
   await p.click("#previous-month");
   await p.emulateMedia({ reducedMotion: null });
   await settle(p);
