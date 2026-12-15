@@ -70,13 +70,9 @@ h3 {
   border-radius: 50%;
   margin-right: 8px;
 }
-#updated {
-  position: absolute;
-  z-index: 10;
-  top: 100%;
-  right: 0;
+#updated,
+.missing-tooltip {
   width: max-content;
-  max-width: min(250px, 70vw);
   padding: 8px 10px;
   border: 1px solid #e0e7f1;
   border-radius: 8px;
@@ -84,10 +80,30 @@ h3 {
   box-shadow: 0 4px 16px #253c6026;
   color: #30425f;
   font-size: 13px;
+}
+#updated {
+  position: absolute;
+  z-index: 10;
+  top: 100%;
+  right: 0;
+  max-width: min(250px, 70vw);
   pointer-events: none;
   visibility: hidden;
   opacity: 0;
   transition: opacity 140ms, visibility 140ms;
+}
+.missing-tooltip {
+  position: fixed;
+  z-index: 20;
+  max-width: min(290px, calc(100vw - 16px));
+}
+.missing-tooltip::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+[aria-describedby^="missing-"] {
+  cursor: help;
 }
 .data-status:hover #updated,
 .data-status:focus-within #updated {
@@ -236,44 +252,41 @@ section:has(#months:hover, #months button:focus-visible) .title-person::before {
   background: #aab8ca;
   margin: 0 6px;
 }
+@property --preview-height {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+main:not(.stats) #months button {
+  padding-bottom: 7px;
+}
 #months:has(.month-preview) {
-  --preview-height: 0px;
-  --preview-trim: 0px;
   --preview-duration: 180ms;
   position: relative;
   z-index: 3;
   align-items: flex-start;
-  margin-bottom: calc(var(--preview-trim) - var(--preview-height));
-  transition: margin-bottom var(--preview-duration);
-}
-#months button:has(.month-preview) {
-  padding-bottom: calc(10px - var(--preview-trim));
-  transition: padding-bottom var(--preview-duration);
+  overflow-y: hidden;
+  margin-bottom: calc(-1 * var(--preview-height));
+  transition: --preview-height var(--preview-duration);
 }
 #months:has(.month-preview) .year {
-  margin-top: 6px;
+  margin-top: 5px;
 }
 #months:has(.month-preview):has(button:focus-visible) {
   --preview-height: 42px;
-  --preview-trim: 3px;
-  --preview-visibility: visible;
 }
 @media (hover: hover) {
   #months:has(.month-preview):hover {
     --preview-height: 42px;
-    --preview-trim: 3px;
-    --preview-visibility: visible;
   }
 }
 .month-preview {
   display: block;
   height: var(--preview-height);
   overflow: hidden;
-  visibility: var(--preview-visibility, hidden);
   font-size: 13px;
   font-weight: 400;
   line-height: 18px;
-  transition: height var(--preview-duration), visibility var(--preview-duration);
 }
 .month-preview > span {
   display: block;
@@ -480,12 +493,13 @@ main:not(.stats) th:is(:nth-child(9), :nth-child(10)) {
   place-items: center;
   width: 15px;
   height: 15px;
-  border: 1px solid #aab8ca;
-  border-radius: 3px;
   vertical-align: middle;
 }
+.contract-mark:not(.checked) {
+  border: 1px solid #aab8ca;
+  border-radius: 3px;
+}
 .contract-mark.checked {
-  border-color: #1867d9;
   color: #1867d9;
 }
 .contract-mark.checked::after {
@@ -974,6 +988,12 @@ body:has(.stats) nav a.active {
   #months {
     padding-bottom: 8px;
   }
+  main:not(.stats) #months button {
+    padding-bottom: 4px;
+  }
+  #months:has(.month-preview) .year {
+    margin-top: 2px;
+  }
   .cards {
     gap: 6px;
     margin: 10px 0;
@@ -1150,6 +1170,8 @@ body:has(.stats) nav a.active {
 <div id="chart" class="stat-panel" hidden><div class="chart-heading"><h3 id="chart-title">Распределение дохода по сотрудникам</h3><div class="chart-switch" aria-label="Показатель диаграммы"><button id="byM">Доход</button><button id="byH">Часы</button></div></div><div class="chart-body"><div id="donut" aria-hidden="true"><div id="ring"></div><div id="ring-labels"></div><div class="ring-center"><strong id="ring-total"></strong><span id="ring-caption"></span></div></div><div class="chart-key"><ul id="legend"></ul><p id="legend-more"></p></div></div><p id="note"></p></div>
 <div class="table-panel"><h3 class="stats-only">Итоги по сотрудникам</h3><div class="table-frame" hidden><div class="scroll" tabindex="0" aria-label="Таблица начислений"><table><thead></thead><tbody></tbody><tfoot></tfoot></table></div></div><p id="empty">Загрузка данных…</p></div>
 </div></article></section></main>
+<div id="missing-h" class="missing-tooltip" role="tooltip" hidden>Число строк, где фактические часы («Факт») не заполнены или указаны не числом. Ноль считается заполненным значением.</div>
+<div id="missing-m" class="missing-tooltip" role="tooltip" hidden>Число строк, где фактический доход («Итого факт, руб») не заполнен или указан не числом. Ноль считается заполненным значением.</div>
 <script>/* @license
 Papa Parse
 v5.7.2
@@ -1257,7 +1279,7 @@ function total(rows, key) {
 }
 if (typeof module !== "undefined") module.exports = { decode, total, numeric };
 ;
-// Управляет фильтрами, сводками по месяцам, итогами начислений, диаграммой, прокруткой и статусом снимка. Для file:// получает данные через страницу сервиса на HTTPS.
+// Управляет фильтрами, итогами, диаграммой, прокруткой и подсказками. Для file:// получает снимок данных через страницу сервиса на HTTPS.
 const site = "https://truebot.pro/workspace/income/";
 const storageKey = "income-filters";
 const personColors = new Map([
@@ -1275,7 +1297,9 @@ let selected = {},
   attempt = 0,
   failure = "",
   tableFilter = "",
-  tableSwipe;
+  tableSwipe,
+  missingAnchor,
+  missingTooltip;
 try {
   selected = JSON.parse(localStorage.getItem(storageKey)) || {};
 } catch {}
@@ -1306,16 +1330,53 @@ function format(value, key) {
     (key === "m" ? " ₽" : " ч")
   );
 }
-// Поясняет счётчик пропусков в карточках и итогах для конкретной колонки.
-function missingExplanation(key) {
-  const field = key === "h" ? "Факт" : "Итого факт, руб";
-  return "Число строк, где «" + field + "» не заполнено или не распознано как число. Ноль считается заполненным значением.";
+// Связывает счётчик пропусков в карточке или таблице с общей подсказкой по этому полю.
+function linkMissingNote(note, key, miss) {
+  if (miss) {
+    note.tabIndex = 0;
+    note.setAttribute("aria-describedby", "missing-" + key);
+  } else {
+    note.removeAttribute("tabindex");
+    note.removeAttribute("aria-describedby");
+  }
 }
 // Создаёт подпись с подсказкой для недостающих значений в таблице.
 function missingNote(key, miss, cls, prefix = "пропусков ") {
   const note = element("span", prefix + formatNumber(miss, 0), cls);
-  note.title = missingExplanation(key);
+  linkMissingNote(note, key, miss);
   return note;
+}
+// Закрывает подсказку перед сменой данных или при уходе с её счётчика.
+function hideMissingTooltip() {
+  if (!missingTooltip) return;
+  missingTooltip.hidden = true;
+  missingAnchor = missingTooltip = null;
+}
+// Показывает пояснение рядом со счётчиком поверх карточек и прокрутки таблицы.
+function showMissingTooltip(event) {
+  const anchor = event.target.closest('[aria-describedby^="missing-"]');
+  if (!anchor || missingAnchor === anchor) return;
+  hideMissingTooltip();
+  missingAnchor = anchor;
+  missingTooltip = get(anchor.getAttribute("aria-describedby"));
+  missingTooltip.hidden = false;
+  const bounds = anchor.getBoundingClientRect();
+  const width = missingTooltip.offsetWidth;
+  const height = missingTooltip.offsetHeight;
+  const left = Math.min(innerWidth - width - 8, Math.max(8, (bounds.left + bounds.right - width) / 2));
+  const below = bounds.bottom + 6;
+  const top = below + height <= innerHeight - 8 ? below : Math.max(8, bounds.top - height - 6);
+  missingTooltip.style.left = left + "px";
+  missingTooltip.style.top = top + "px";
+}
+// Позволяет перевести курсор со счётчика на пояснение и закрыть его после ухода.
+function leaveMissingTooltip(event) {
+  if (!missingAnchor ||
+      (!missingAnchor.contains(event.target) && !missingTooltip.contains(event.target))) return;
+  const next = event.relatedTarget;
+  if (missingAnchor.contains(next) || missingTooltip.contains(next)) return;
+  if (event.type === "pointerout" && missingAnchor.matches(":focus-visible")) return;
+  hideMissingTooltip();
 }
 // Оформляет имя сотрудника в таблице округлой меткой с цветом меню или диаграммы.
 function markPerson(cell, name, color = personColors.get(name.toLowerCase())) {
@@ -1651,6 +1712,7 @@ function swipeRows(event) {
 }
 // Применяет фильтры к последнему снимку и синхронизирует оба экрана.
 function render() {
+  hideMissingTooltip();
   const stats = location.hash === "#stats";
   document.querySelector("main").className = stats ? "stats" : "";
   for (const a of document.querySelectorAll("nav a")) {
@@ -1713,8 +1775,7 @@ function render() {
     note.textContent = miss
       ? (stats ? "Пропусков " : "Пропущено значений — ") + formatNumber(miss, 0)
       : "";
-    if (miss) note.title = missingExplanation(key);
-    else note.removeAttribute("title");
+    linkMissingNote(note, key, miss);
   }
   get("warning").textContent =
     (excluded.length
@@ -1834,6 +1895,15 @@ if (location.hash === "#source" && parent !== window) {
     .catch(() => parent.postMessage(null, "*"));
 } else {
   scroll.addEventListener("scroll", scrollEdges);
+  document.addEventListener("pointerover", showMissingTooltip);
+  document.addEventListener("pointerout", leaveMissingTooltip);
+  document.addEventListener("focusin", showMissingTooltip);
+  document.addEventListener("focusout", leaveMissingTooltip);
+  document.addEventListener("scroll", hideMissingTooltip, true);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hideMissingTooltip();
+  });
+  window.addEventListener("resize", hideMissingTooltip);
   document.addEventListener("wheel", scrollRows, { passive: false });
   document.addEventListener("touchstart", startSwipe, { passive: true });
   document.addEventListener("touchmove", swipeRows, { passive: false });

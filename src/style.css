@@ -68,13 +68,9 @@ h3 {
   border-radius: 50%;
   margin-right: 8px;
 }
-#updated {
-  position: absolute;
-  z-index: 10;
-  top: 100%;
-  right: 0;
+#updated,
+.missing-tooltip {
   width: max-content;
-  max-width: min(250px, 70vw);
   padding: 8px 10px;
   border: 1px solid #e0e7f1;
   border-radius: 8px;
@@ -82,10 +78,30 @@ h3 {
   box-shadow: 0 4px 16px #253c6026;
   color: #30425f;
   font-size: 13px;
+}
+#updated {
+  position: absolute;
+  z-index: 10;
+  top: 100%;
+  right: 0;
+  max-width: min(250px, 70vw);
   pointer-events: none;
   visibility: hidden;
   opacity: 0;
   transition: opacity 140ms, visibility 140ms;
+}
+.missing-tooltip {
+  position: fixed;
+  z-index: 20;
+  max-width: min(290px, calc(100vw - 16px));
+}
+.missing-tooltip::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+[aria-describedby^="missing-"] {
+  cursor: help;
 }
 .data-status:hover #updated,
 .data-status:focus-within #updated {
@@ -234,44 +250,41 @@ section:has(#months:hover, #months button:focus-visible) .title-person::before {
   background: #aab8ca;
   margin: 0 6px;
 }
+@property --preview-height {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+main:not(.stats) #months button {
+  padding-bottom: 7px;
+}
 #months:has(.month-preview) {
-  --preview-height: 0px;
-  --preview-trim: 0px;
   --preview-duration: 180ms;
   position: relative;
   z-index: 3;
   align-items: flex-start;
-  margin-bottom: calc(var(--preview-trim) - var(--preview-height));
-  transition: margin-bottom var(--preview-duration);
-}
-#months button:has(.month-preview) {
-  padding-bottom: calc(10px - var(--preview-trim));
-  transition: padding-bottom var(--preview-duration);
+  overflow-y: hidden;
+  margin-bottom: calc(-1 * var(--preview-height));
+  transition: --preview-height var(--preview-duration);
 }
 #months:has(.month-preview) .year {
-  margin-top: 6px;
+  margin-top: 5px;
 }
 #months:has(.month-preview):has(button:focus-visible) {
   --preview-height: 42px;
-  --preview-trim: 3px;
-  --preview-visibility: visible;
 }
 @media (hover: hover) {
   #months:has(.month-preview):hover {
     --preview-height: 42px;
-    --preview-trim: 3px;
-    --preview-visibility: visible;
   }
 }
 .month-preview {
   display: block;
   height: var(--preview-height);
   overflow: hidden;
-  visibility: var(--preview-visibility, hidden);
   font-size: 13px;
   font-weight: 400;
   line-height: 18px;
-  transition: height var(--preview-duration), visibility var(--preview-duration);
 }
 .month-preview > span {
   display: block;
@@ -478,12 +491,13 @@ main:not(.stats) th:is(:nth-child(9), :nth-child(10)) {
   place-items: center;
   width: 15px;
   height: 15px;
-  border: 1px solid #aab8ca;
-  border-radius: 3px;
   vertical-align: middle;
 }
+.contract-mark:not(.checked) {
+  border: 1px solid #aab8ca;
+  border-radius: 3px;
+}
 .contract-mark.checked {
-  border-color: #1867d9;
   color: #1867d9;
 }
 .contract-mark.checked::after {
@@ -971,6 +985,12 @@ body:has(.stats) nav a.active {
   }
   #months {
     padding-bottom: 8px;
+  }
+  main:not(.stats) #months button {
+    padding-bottom: 4px;
+  }
+  #months:has(.month-preview) .year {
+    margin-top: 2px;
   }
   .cards {
     gap: 6px;

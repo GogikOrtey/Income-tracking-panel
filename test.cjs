@@ -119,6 +119,8 @@ async function checkDetails(p) {
   });
   assert.equal(await p.getByRole("img", { name: "Договор отмечен", exact: true }).count(), 1);
   assert.equal(await p.getByRole("img", { name: "Договор не отмечен", exact: true }).count(), 1);
+  assert.equal(await p.locator(".contract-mark.checked").evaluate((mark) => getComputedStyle(mark).borderWidth), "0px");
+  assert.equal(await p.locator(".contract-mark:not(.checked)").evaluate((mark) => getComputedStyle(mark).borderWidth), "1px");
   assert.equal(await p.locator("tbody tr:not(.group, .sum) td:nth-child(5)").last().innerText(), "20");
   assert.equal(await p.locator("tfoot td").first().innerText(), "Итого общий");
   assert.equal(await p.locator("tbody .sum td").first().innerText(), "Итого");
@@ -182,9 +184,13 @@ async function checkDetails(p) {
   assert.equal(await p.locator("tfoot td:nth-child(8)").innerText(), "10 ч");
   assert.equal(await p.locator("tfoot td:nth-child(9)").innerText(), "0 ₽");
   await p.getByRole("button", { name: "Иван", exact: true }).click();
-  assert.match(await p.locator("#hn").getAttribute("title"), /«Факт»/);
-  assert.match(await p.locator("#mn").getAttribute("title"), /«Итого факт, руб»/);
-  assert.match(await p.locator("tfoot td:nth-child(11) span").getAttribute("title"), /«Итого факт, руб»/);
+  await checkMissingTooltip(p, "#hn", "missing-h", /«Факт»/);
+  await checkMissingTooltip(p, "#mn", "missing-m", /«Итого факт, руб»/);
+  await checkMissingTooltip(p, "tfoot td:nth-child(11) span", "missing-m", /«Итого факт, руб»/);
+  await p.locator("#hn").focus();
+  await p.locator("#missing-h").waitFor();
+  await p.keyboard.press("Escape");
+  await p.locator("#missing-h").waitFor({ state: "hidden" });
   assert.equal(await p.locator("tfoot td:nth-child(8)").innerText(), "");
   assert.equal(await p.locator("tfoot td:nth-child(9)").innerText(), "—");
   await p.getByRole("button", { name: "Все сотрудники", exact: true }).click();
@@ -196,6 +202,24 @@ async function checkDetails(p) {
 assert.equal(numeric("12,345", true), 1234500);
 assert.equal(total(decode(csv).rows, "h").miss, 1);
 assert.throws(() => decode("<html>"));
+// Проверяет браузерную геометрию и содержимое кастомной подсказки у счётчика.
+async function checkMissingTooltip(p, selector, id, label) {
+  const anchor = p.locator(selector);
+  const tooltip = p.locator("#" + id);
+  assert.equal(await anchor.getAttribute("title"), null);
+  assert.equal(await anchor.getAttribute("aria-describedby"), id);
+  await anchor.hover();
+  await tooltip.waitFor();
+  assert.match(await tooltip.innerText(), label);
+  const bounds = await tooltip.boundingBox();
+  const viewport = p.viewportSize();
+  assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= viewport.width);
+  assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= viewport.height);
+  await tooltip.hover();
+  assert.ok(await tooltip.isVisible());
+  await p.locator("h1").hover();
+  await tooltip.waitFor({ state: "hidden" });
+}
 // Проверяет раскрытие сводок, цвет нулей и подложку имени без сдвига панели.
 async function checkMonthPreviews(p) {
   const december = p.locator("#months button").filter({ hasText: /дек.*2026/i });
@@ -213,6 +237,25 @@ async function checkMonthPreviews(p) {
     );
   await preview.waitFor({ state: "hidden" });
   const before = await article.boundingBox();
+  assert.equal(await december.evaluate((node) => getComputedStyle(node).paddingBottom), "7px");
+  await p.evaluate(() => {
+    const selectors = ["header", "article", "#title", ".cards", ".table-frame"];
+    const panels = selectors.map((selector) => document.querySelector(selector));
+    const positions = panels.map((panel) => panel.getBoundingClientRect().top);
+    window.monthLayout = { maxShift: 0, frames: 0 };
+    // Измеряет положение панели на каждом кадре раскрытия и сворачивания.
+    function measure() {
+      if (!window.monthLayout) return;
+      window.monthLayout.frames++;
+      for (const [i, panel] of panels.entries())
+        window.monthLayout.maxShift = Math.max(
+          window.monthLayout.maxShift,
+          Math.abs(panel.getBoundingClientRect().top - positions[i]),
+        );
+      requestAnimationFrame(measure);
+    }
+    requestAnimationFrame(measure);
+  });
   await december.hover();
   await personOpacity("1");
   await p.waitForFunction(() =>
@@ -251,6 +294,12 @@ async function checkMonthPreviews(p) {
   await person.hover();
   assert.equal(await person.evaluate((node) => getComputedStyle(node, "::before").opacity), "0");
   assert.deepEqual(await article.boundingBox(), before);
+  const motion = await p.evaluate(() => {
+    const result = window.monthLayout;
+    delete window.monthLayout;
+    return result;
+  });
+  assert.ok(motion.frames > 3 && motion.maxShift < 0.1, JSON.stringify(motion));
 }
 // Проверяет карточки, диаграмму, навигацию по месяцам и связь легенды со сводной таблицей.
 async function checkStatistics(p) {
@@ -295,8 +344,8 @@ async function checkStatistics(p) {
   assert.equal(await p.locator("#donut").isVisible(), true);
   assert.equal(await p.locator("#ring-labels span").count(), 0);
   assert.equal(await p.innerText("#ring-total"), "0 ₽");
-  assert.match(await p.locator("tfoot td:nth-child(2) .stat-missing").getAttribute("title"), /«Факт»/);
-  assert.match(await p.locator("tfoot td:nth-child(3) .stat-missing").getAttribute("title"), /«Итого факт, руб»/);
+  await checkMissingTooltip(p, "tfoot td:nth-child(2) .stat-missing", "missing-h", /«Факт»/);
+  await checkMissingTooltip(p, "tfoot td:nth-child(3) .stat-missing", "missing-m", /«Итого факт, руб»/);
   assert.match(await p.innerText("#note"), /Доли недоступны/);
   assert.equal(await p.locator("#next-month").isDisabled(), true);
   await p.click("#previous-month");

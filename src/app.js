@@ -1,4 +1,4 @@
-// Управляет фильтрами, сводками по месяцам, итогами начислений, диаграммой, прокруткой и статусом снимка. Для file:// получает данные через страницу сервиса на HTTPS.
+// Управляет фильтрами, итогами, диаграммой, прокруткой и подсказками. Для file:// получает снимок данных через страницу сервиса на HTTPS.
 const site = "https://truebot.pro/workspace/income/";
 const storageKey = "income-filters";
 const personColors = new Map([
@@ -16,7 +16,9 @@ let selected = {},
   attempt = 0,
   failure = "",
   tableFilter = "",
-  tableSwipe;
+  tableSwipe,
+  missingAnchor,
+  missingTooltip;
 try {
   selected = JSON.parse(localStorage.getItem(storageKey)) || {};
 } catch {}
@@ -47,16 +49,53 @@ function format(value, key) {
     (key === "m" ? " ₽" : " ч")
   );
 }
-// Поясняет счётчик пропусков в карточках и итогах для конкретной колонки.
-function missingExplanation(key) {
-  const field = key === "h" ? "Факт" : "Итого факт, руб";
-  return "Число строк, где «" + field + "» не заполнено или не распознано как число. Ноль считается заполненным значением.";
+// Связывает счётчик пропусков в карточке или таблице с общей подсказкой по этому полю.
+function linkMissingNote(note, key, miss) {
+  if (miss) {
+    note.tabIndex = 0;
+    note.setAttribute("aria-describedby", "missing-" + key);
+  } else {
+    note.removeAttribute("tabindex");
+    note.removeAttribute("aria-describedby");
+  }
 }
 // Создаёт подпись с подсказкой для недостающих значений в таблице.
 function missingNote(key, miss, cls, prefix = "пропусков ") {
   const note = element("span", prefix + formatNumber(miss, 0), cls);
-  note.title = missingExplanation(key);
+  linkMissingNote(note, key, miss);
   return note;
+}
+// Закрывает подсказку перед сменой данных или при уходе с её счётчика.
+function hideMissingTooltip() {
+  if (!missingTooltip) return;
+  missingTooltip.hidden = true;
+  missingAnchor = missingTooltip = null;
+}
+// Показывает пояснение рядом со счётчиком поверх карточек и прокрутки таблицы.
+function showMissingTooltip(event) {
+  const anchor = event.target.closest('[aria-describedby^="missing-"]');
+  if (!anchor || missingAnchor === anchor) return;
+  hideMissingTooltip();
+  missingAnchor = anchor;
+  missingTooltip = get(anchor.getAttribute("aria-describedby"));
+  missingTooltip.hidden = false;
+  const bounds = anchor.getBoundingClientRect();
+  const width = missingTooltip.offsetWidth;
+  const height = missingTooltip.offsetHeight;
+  const left = Math.min(innerWidth - width - 8, Math.max(8, (bounds.left + bounds.right - width) / 2));
+  const below = bounds.bottom + 6;
+  const top = below + height <= innerHeight - 8 ? below : Math.max(8, bounds.top - height - 6);
+  missingTooltip.style.left = left + "px";
+  missingTooltip.style.top = top + "px";
+}
+// Позволяет перевести курсор со счётчика на пояснение и закрыть его после ухода.
+function leaveMissingTooltip(event) {
+  if (!missingAnchor ||
+      (!missingAnchor.contains(event.target) && !missingTooltip.contains(event.target))) return;
+  const next = event.relatedTarget;
+  if (missingAnchor.contains(next) || missingTooltip.contains(next)) return;
+  if (event.type === "pointerout" && missingAnchor.matches(":focus-visible")) return;
+  hideMissingTooltip();
 }
 // Оформляет имя сотрудника в таблице округлой меткой с цветом меню или диаграммы.
 function markPerson(cell, name, color = personColors.get(name.toLowerCase())) {
@@ -392,6 +431,7 @@ function swipeRows(event) {
 }
 // Применяет фильтры к последнему снимку и синхронизирует оба экрана.
 function render() {
+  hideMissingTooltip();
   const stats = location.hash === "#stats";
   document.querySelector("main").className = stats ? "stats" : "";
   for (const a of document.querySelectorAll("nav a")) {
@@ -454,8 +494,7 @@ function render() {
     note.textContent = miss
       ? (stats ? "Пропусков " : "Пропущено значений — ") + formatNumber(miss, 0)
       : "";
-    if (miss) note.title = missingExplanation(key);
-    else note.removeAttribute("title");
+    linkMissingNote(note, key, miss);
   }
   get("warning").textContent =
     (excluded.length
@@ -575,6 +614,15 @@ if (location.hash === "#source" && parent !== window) {
     .catch(() => parent.postMessage(null, "*"));
 } else {
   scroll.addEventListener("scroll", scrollEdges);
+  document.addEventListener("pointerover", showMissingTooltip);
+  document.addEventListener("pointerout", leaveMissingTooltip);
+  document.addEventListener("focusin", showMissingTooltip);
+  document.addEventListener("focusout", leaveMissingTooltip);
+  document.addEventListener("scroll", hideMissingTooltip, true);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hideMissingTooltip();
+  });
+  window.addEventListener("resize", hideMissingTooltip);
   document.addEventListener("wheel", scrollRows, { passive: false });
   document.addEventListener("touchstart", startSwipe, { passive: true });
   document.addEventListener("touchmove", swipeRows, { passive: false });
